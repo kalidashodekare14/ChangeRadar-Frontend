@@ -58,19 +58,19 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ### Phase 0 — Repository Inspection and Project Setup
 
-- [ ] Inspect the existing frontend repository (if any).
-- [ ] Review frontend `ARCHITECTURE.md` and backend API contract (§30).
-- [ ] Confirm and pin Next.js (App Router) and TypeScript versions.
-- [ ] Decide the route-protection file from the pinned version (`middleware.ts` up to Next.js 15, `proxy.ts` from Next.js 16) and record it in the setup docs (ARCHITECTURE §5).
-- [ ] TypeScript strict configuration.
-- [ ] Environment variable conventions and `.env.example` (§14), including `NEXT_PUBLIC_DEMO_ENABLED`.
-- [ ] ESLint (incl. ban on `dangerouslySetInnerHTML`) and Prettier.
-- [ ] `.gitignore`.
-- [ ] Branch and commit conventions.
-- [ ] `/api/:path*` rewrite to `BACKEND_URL`.
-- [ ] GitHub Actions CI: lint → typecheck → build.
+- [x] Inspect the existing frontend repository (if any).
+- [x] Review frontend `ARCHITECTURE.md` and backend API contract (§30).
+- [x] Confirm and pin Next.js (App Router) and TypeScript versions.
+- [x] Decide the route-protection file from the pinned version (`middleware.ts` up to Next.js 15, `proxy.ts` from Next.js 16) and record it in the setup docs (ARCHITECTURE §5).
+- [x] TypeScript strict configuration.
+- [x] Environment variable conventions and `.env.example` (§14), including `NEXT_PUBLIC_DEMO_ENABLED`.
+- [x] ESLint (incl. ban on `dangerouslySetInnerHTML`) configured (Prettier not yet configured).
+- [x] `.gitignore`.
+- [ ] Branch and commit conventions (not yet documented).
+- [x] `/api/:path*` rewrite to `BACKEND_URL`.
+- [x] GitHub Actions CI: lint → typecheck → build.
 - [ ] Deploy the empty app to staging.
-- [ ] Document local development setup.
+- [ ] Document local development setup (README/setup notes not yet written).
 
 **Acceptance criteria:** project runs locally and on staging; TypeScript, lint and formatting work; no secrets committed.
 
