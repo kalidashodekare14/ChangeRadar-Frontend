@@ -28,3 +28,23 @@ export const updateMemberRoleSchema = z.object({
 export type UpdateMemberRoleFormValues = z.infer<typeof updateMemberRoleSchema>;
 
 export const ASSIGNABLE_WORKSPACE_ROLES = ["ADMIN", "MEMBER", "VIEWER"] as const;
+
+export const createInvitationSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .min(1, "Email is required")
+    .email("Enter a valid email address")
+    .transform((v) => v.toLowerCase()),
+  role: z.enum(ASSIGNABLE_WORKSPACE_ROLES, {
+    required_error: "Role is required",
+  }),
+  expiresInDays: z.coerce
+    .number({ invalid_type_error: "Expiry must be a number" })
+    .int("Expiry must be a whole number")
+    .min(1, "Expiry must be at least 1 day")
+    .max(30, "Expiry cannot be more than 30 days")
+    .default(7),
+});
+
+export type CreateInvitationFormValues = z.infer<typeof createInvitationSchema>;

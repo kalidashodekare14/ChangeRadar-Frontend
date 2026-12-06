@@ -46,6 +46,43 @@ export type UpdateWorkspaceMemberRolePayload = {
   role: Exclude<WorkspaceRole, "OWNER">;
 };
 
+export type InvitationStatus = "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
+export type InvitationPreviewStatus = InvitationStatus | "EXHAUSTED";
+
+export type WorkspaceInvitationDto = {
+  id: string;
+  email: string;
+  role: WorkspaceRole;
+  status: InvitationStatus;
+  expiresAt: string;
+  invitedBy: { id: string; name: string };
+  usedCount: number;
+  maxUses: number;
+};
+
+export type CreateWorkspaceInvitationPayload = {
+  email: string;
+  role: Exclude<WorkspaceRole, "OWNER">;
+  expiresInDays?: number;
+};
+
+export type CreateWorkspaceInvitationResponseDto = WorkspaceInvitationDto & {
+  inviteUrl: string;
+};
+
+export type InvitationPreviewDto = {
+  workspaceName: string;
+  role: WorkspaceRole;
+  status: InvitationPreviewStatus;
+  expiresAt: string;
+  emailMatches: boolean;
+};
+
+export type AcceptInvitationResponseDto = {
+  workspaceId: string;
+  role: WorkspaceRole;
+};
+
 export const WORKSPACE_PERMISSIONS = {
   workspaceRead: "workspace:read",
   workspaceUpdate: "workspace:update",

@@ -237,16 +237,16 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ### Phase 8 — Invitations and Dashboard
 
-- [ ] Invitation form (email + role) with one-time copyable link.
-- [ ] Pending invitation list with status and expiry; revoke.
-- [ ] `/invite/:token` preview and acceptance (login redirect with `next`).
-- [ ] Expired, revoked, exhausted and wrong-email states driven by the preview's `status` and `emailMatches` (preview always answers 200); `ALREADY_MEMBER` handled; `Referrer-Policy: no-referrer` on `/invite/*`.
-- [ ] Dashboard summary section (`GET …/dashboard` counts).
-- [ ] Recent documents widget (documents list query, newest update first, 5 items).
-- [ ] Recent comparisons widget (comparisons list query, newest first, 5 items).
-- [ ] Processing status widget (`…/processing?status=active`, polled while it has items).
-- [ ] Widget-level loading, empty and error states; onboarding card.
-- [ ] Dashboard refresh behaviour (tag invalidation + polling for active items).
+- [x] Invitation form (email + role) with one-time copyable link.
+- [x] Pending invitation list with status and expiry; revoke.
+- [x] `/invite/:token` preview and acceptance (login redirect with `next`).
+- [x] Expired, revoked, exhausted and wrong-email states driven by the preview's `status` and `emailMatches` (preview always answers 200); `ALREADY_MEMBER` handled; `Referrer-Policy: no-referrer` on `/invite/*`.
+- [x] Dashboard summary section (`GET …/dashboard` counts).
+- [x] Recent documents widget (documents list query, newest update first, 5 items).
+- [x] Recent comparisons widget (comparisons list query, newest first, 5 items).
+- [x] Processing status widget (`…/processing?status=active`, polled while it has items).
+- [x] Widget-level loading, empty and error states; onboarding card.
+- [x] Dashboard refresh behaviour (tag invalidation + polling for active items).
 - [-] Usage summary widget — **Deferred** (Future F5).
 - [-] Activity timeline — **Deferred** (Future F4).
 
@@ -360,6 +360,6 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ---
 
-**Current phase:** Phase 8 — next (Phase 7 AI intelligence and review workflow complete)
-**Overall status:** In development (M2 in progress: Phases 0-7 complete; Phase 8 pending)
+**Current phase:** Phase 9 — next (Phase 8 invitations and dashboard complete)
+**Overall status:** In development (M3 in progress: Phases 0-8 complete; Phase 9 pending)
 

@@ -1,47 +1,84 @@
 "use client";
 
+import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { FilePlus2, GitCompareArrows } from "lucide-react";
 import { PageHeader } from "@/shared/PageHeader";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/card";
 import { Button } from "@/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/card";
+import { useGetWorkspaceDashboardQuery } from "@/features/dashboard/api";
+import { DashboardSummaryCards } from "@/features/dashboard/components/DashboardSummaryCards";
+import { RecentDocumentsWidget } from "@/features/dashboard/components/RecentDocumentsWidget";
+import { RecentComparisonsWidget } from "@/features/dashboard/components/RecentComparisonsWidget";
+import { ProcessingStatusWidget } from "@/features/dashboard/components/ProcessingStatusWidget";
 
-export default function WorkspaceOverviewPage() {
+export default function WorkspaceDashboardPage() {
   const params = useParams<{ workspaceId: string }>();
   const workspaceId = params.workspaceId;
+  const { data: summary } = useGetWorkspaceDashboardQuery(workspaceId);
+
+  const isEmptyWorkspace =
+    !!summary &&
+    summary.documentCount === 0 &&
+    summary.comparisonCount === 0 &&
+    summary.needsAttentionCount === 0;
 
   return (
-    <div>
+    <div className="space-y-6">
       <PageHeader
-        title="Workspace overview"
-        description="Manage workspace settings and members. Documents and comparisons will appear here in upcoming phases."
+        title="Dashboard"
+        description="Track recent documents, comparisons, and background processing in this workspace."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline">
+              <Link href={`/w/${workspaceId}/comparisons/new`}>
+                <GitCompareArrows className="mr-2 h-4 w-4" aria-hidden="true" />
+                New comparison
+              </Link>
+            </Button>
+            <Button asChild>
+              <Link href={`/w/${workspaceId}/documents`}>
+                <FilePlus2 className="mr-2 h-4 w-4" aria-hidden="true" />
+                Go to documents
+              </Link>
+            </Button>
+          </div>
+        }
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <Card>
+      {isEmptyWorkspace ? (
+        <Card className="border-dashed">
           <CardHeader>
-            <CardTitle className="text-base">Settings</CardTitle>
-            <CardDescription>Update workspace name and AI privacy preferences.</CardDescription>
+            <CardTitle className="text-base">Welcome to your workspace</CardTitle>
+            <CardDescription>
+              Get started by uploading a document, then compare two versions to see meaningful changes.
+            </CardDescription>
           </CardHeader>
-          <CardContent>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href={`/w/${workspaceId}/documents`}>Upload a document</Link>
+            </Button>
             <Button asChild variant="outline">
-              <Link href={`/w/${workspaceId}/settings`}>Open settings</Link>
+              <Link href={`/w/${workspaceId}/comparisons/new`}>Create a comparison</Link>
             </Button>
           </CardContent>
         </Card>
+      ) : null}
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Members</CardTitle>
-            <CardDescription>Manage roles, remove members, or leave this workspace.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild variant="outline">
-              <Link href={`/w/${workspaceId}/settings/members`}>Manage members</Link>
-            </Button>
-          </CardContent>
-        </Card>
+      <section aria-labelledby="dashboard-summary-heading" className="space-y-3">
+        <h2 id="dashboard-summary-heading" className="text-base font-semibold text-foreground">
+          Summary
+        </h2>
+        <DashboardSummaryCards workspaceId={workspaceId} />
+      </section>
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        <RecentDocumentsWidget workspaceId={workspaceId} />
+        <RecentComparisonsWidget workspaceId={workspaceId} />
       </div>
+
+      <ProcessingStatusWidget workspaceId={workspaceId} />
     </div>
   );
 }

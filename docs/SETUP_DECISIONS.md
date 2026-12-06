@@ -375,3 +375,15 @@ pm run lint,
 pm run typecheck, 
 pm test -- --run (21 files, 86 tests), and 
 pm run build passed on 2026-12-06. Live Render backend contract reconciliation remains required before production integration (per project DoD).
+
+## A7. Phase 8 notes (Invitations + Dashboard)
+
+- **Invite URL reconciliation (contract vs frontend route):** docs/api-contract.md states backend-generated inviteUrl is ${APP_URL}/invitations/ (plural), while ARCHITECTURE/TASKS name the frontend route /invite/[token] (singular). Frontend now supports both: canonical page at src/app/invite/[token]/page.tsx and a server redirect at src/app/invitations/[token]/page.tsx -> /invite/[token] (token URI-encoded). This keeps backend-generated links working without duplicating UI logic.
+- **Referrer policy:** 
+ext.config.mjs sets Referrer-Policy: no-referrer for /invite/:path* and /invitations/:path* (Phase 8 requirement). Verify in deployed/staging response headers.
+- **Live Render verification (safe, unauthenticated; 2026-12-06, https://changeradar-backend.onrender.com, NEXT_PUBLIC_API_MOCKING=false mode intended):**
+  - GET /api/v1/health -> 200 with { success:true, data:{status:"ok"}, correlationId }.
+  - GET /api/v1/invitations/some-test-token (no auth) -> 401 UNAUTHENTICATED envelope (confirms route exists / auth-required preview).
+  - GET /api/v1/workspaces/00000000-0000-0000-0000-000000000000/dashboard (no auth) -> 401 UNAUTHENTICATED envelope (confirms route exists).
+  - Authenticated invitation create/accept and dashboard/processing live smokes still require valid test credentials and should be recorded during staging/manual QA.
+- **Implementation choices:** invitations/workspaces endpoints injected via existing workspacesApi (aseApi RTK Query); dashboard/processing injected via new eatures/dashboard/api.ts; dashboard widgets use separate queries (summary/documents/comparisons/processing) with independent loading/error/empty states; processing widget polls via shared usePolling (mapped active/idle status) to satisfy DRY polling rule; all new UI uses existing semantic tokens/components (no ad-hoc raw color literals).

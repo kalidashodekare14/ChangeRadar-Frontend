@@ -198,7 +198,7 @@ function handleAuthFailure(reason: AuthFailureReason): void {
   authFailureEmitted = true;
   const next = getCurrentRelativePath() ?? undefined;
   // Avoid redirect loops / pointless next values for auth entry routes.
-  const safeNext = next && !next.startsWith("/login") && !next.startsWith("/register") && !next.startsWith("/invite")
+  const safeNext = next && !next.startsWith("/login") && !next.startsWith("/register")
     ? next
     : undefined;
   emitAuthFailure({ reason, next: safeNext });

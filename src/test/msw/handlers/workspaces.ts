@@ -1,6 +1,9 @@
 import { http, HttpResponse } from "msw";
 import type {
+  CreateWorkspaceInvitationResponseDto,
+  InvitationPreviewDto,
   WorkspaceDetailDto,
+  WorkspaceInvitationDto,
   WorkspaceListItemDto,
   WorkspaceMemberDto,
   WorkspaceRole,
@@ -70,6 +73,29 @@ export function makeMember(overrides: Partial<WorkspaceMemberDto> = {}): Workspa
   };
 }
 
+export const mockInvitations: WorkspaceInvitationDto[] = [
+  {
+    id: "inv-1",
+    email: "pending@example.com",
+    role: "MEMBER",
+    status: "PENDING",
+    expiresAt: "2026-12-31T10:00:00.000Z",
+    invitedBy: { id: mockUser.id, name: mockUser.name },
+    usedCount: 0,
+    maxUses: 1,
+  },
+  {
+    id: "inv-2",
+    email: "accepted@example.com",
+    role: "VIEWER",
+    status: "ACCEPTED",
+    expiresAt: "2026-12-20T10:00:00.000Z",
+    invitedBy: { id: mockUser.id, name: mockUser.name },
+    usedCount: 1,
+    maxUses: 1,
+  },
+];
+
 export const workspaceHandlers = [
   http.get(`${API}/workspaces`, () => {
     return ok<WorkspaceListItemDto[]>([mockWorkspaceListItem]);
@@ -122,5 +148,68 @@ export const workspaceHandlers = [
 
   http.delete(`${API}/workspaces/:workspaceId/members/:memberId`, () => {
     return ok({ removed: true });
+  }),
+
+  http.get(`${API}/workspaces/:workspaceId/invitations`, () => {
+    return ok<WorkspaceInvitationDto[]>(mockInvitations);
+  }),
+
+  http.post(`${API}/workspaces/:workspaceId/invitations`, async ({ request }) => {
+    const body = (await request.json()) as { email: string; role: WorkspaceRole; expiresInDays?: number };
+    const response: CreateWorkspaceInvitationResponseDto = {
+      id: "inv-new",
+      email: body.email,
+      role: body.role,
+      status: "PENDING",
+      expiresAt: "2026-12-31T10:00:00.000Z",
+      invitedBy: { id: mockUser.id, name: mockUser.name },
+      usedCount: 0,
+      maxUses: 1,
+      inviteUrl: "https://changeradar.example/invitations/test-token-123",
+    };
+    return ok(response);
+  }),
+
+  http.delete(`${API}/workspaces/:workspaceId/invitations/:invitationId`, ({ params }) => {
+    if (params.invitationId === "missing") {
+      return err({
+        status: 404,
+        errorCode: "INVITATION_NOT_FOUND",
+        message: "Invitation not found.",
+        path: `/api/v1/workspaces/${String(params.workspaceId)}/invitations/${String(params.invitationId)}`,
+      });
+    }
+    return ok({ revoked: true });
+  }),
+
+  http.get(`${API}/invitations/:token`, ({ params }) => {
+    if (params.token === "missing") {
+      return err({
+        status: 404,
+        errorCode: "INVITATION_NOT_FOUND",
+        message: "Invitation not found.",
+        path: `/api/v1/invitations/${String(params.token)}`,
+      });
+    }
+    const preview: InvitationPreviewDto = {
+      workspaceName: "Acme Workspace",
+      role: "MEMBER",
+      status: "PENDING",
+      expiresAt: "2026-12-31T10:00:00.000Z",
+      emailMatches: true,
+    };
+    return ok(preview);
+  }),
+
+  http.post(`${API}/invitations/:token/accept`, ({ params }) => {
+    if (params.token === "already-member") {
+      return err({
+        status: 409,
+        errorCode: "ALREADY_MEMBER",
+        message: "You are already a member of this workspace.",
+        path: `/api/v1/invitations/${String(params.token)}/accept`,
+      });
+    }
+    return ok({ workspaceId: "ws-1", role: "MEMBER" });
   }),
 ];

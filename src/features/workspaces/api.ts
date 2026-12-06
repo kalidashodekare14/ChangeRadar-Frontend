@@ -1,10 +1,15 @@
 ﻿import { baseApi } from "@/lib/api/baseApi";
 import { API_TAGS } from "@/lib/api/tags";
 import type {
+  AcceptInvitationResponseDto,
+  CreateWorkspaceInvitationPayload,
+  CreateWorkspaceInvitationResponseDto,
   CreateWorkspacePayload,
+  InvitationPreviewDto,
   UpdateWorkspaceMemberRolePayload,
   UpdateWorkspacePayload,
   WorkspaceDetailDto,
+  WorkspaceInvitationDto,
   WorkspaceListItemDto,
   WorkspaceMemberDto,
 } from "./types";
@@ -88,6 +93,68 @@ export const workspacesApi = baseApi.injectEndpoints({
         API_TAGS.Workspace,
       ],
     }),
+
+    getWorkspaceInvitations: build.query<WorkspaceInvitationDto[], string>({
+      query: (workspaceId) => ({
+        url: `/workspaces/${encodeURIComponent(workspaceId)}/invitations`,
+        method: "GET",
+      }),
+      providesTags: (_result, _error, workspaceId) => [
+        { type: API_TAGS.Invitation, id: `WORKSPACE_${workspaceId}` },
+        API_TAGS.Invitation,
+      ],
+    }),
+
+    createWorkspaceInvitation: build.mutation<
+      CreateWorkspaceInvitationResponseDto,
+      { workspaceId: string; body: CreateWorkspaceInvitationPayload }
+    >({
+      query: ({ workspaceId, body }) => ({
+        url: `/workspaces/${encodeURIComponent(workspaceId)}/invitations`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: (_result, _error, { workspaceId }) => [
+        { type: API_TAGS.Invitation, id: `WORKSPACE_${workspaceId}` },
+        API_TAGS.Invitation,
+      ],
+    }),
+
+    revokeWorkspaceInvitation: build.mutation<
+      { revoked: boolean },
+      { workspaceId: string; invitationId: string }
+    >({
+      query: ({ workspaceId, invitationId }) => ({
+        url: `/workspaces/${encodeURIComponent(workspaceId)}/invitations/${encodeURIComponent(invitationId)}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, { workspaceId }) => [
+        { type: API_TAGS.Invitation, id: `WORKSPACE_${workspaceId}` },
+        API_TAGS.Invitation,
+      ],
+    }),
+
+    getInvitationPreview: build.query<InvitationPreviewDto, string>({
+      query: (token) => ({
+        url: `/invitations/${encodeURIComponent(token)}`,
+        method: "GET",
+      }),
+      providesTags: (_result, _error, token) => [{ type: API_TAGS.Invitation, id: `TOKEN_${token}` }],
+    }),
+
+    acceptInvitation: build.mutation<AcceptInvitationResponseDto, string>({
+      query: (token) => ({
+        url: `/invitations/${encodeURIComponent(token)}/accept`,
+        method: "POST",
+      }),
+      invalidatesTags: (_result, _error, token) => [
+        { type: API_TAGS.Invitation, id: `TOKEN_${token}` },
+        API_TAGS.Invitation,
+        API_TAGS.Workspace,
+        API_TAGS.Member,
+        API_TAGS.Dashboard,
+      ],
+    }),
   }),
   overrideExisting: false,
 });
@@ -100,4 +167,9 @@ export const {
   useGetWorkspaceMembersQuery,
   useUpdateWorkspaceMemberRoleMutation,
   useRemoveWorkspaceMemberMutation,
+  useGetWorkspaceInvitationsQuery,
+  useCreateWorkspaceInvitationMutation,
+  useRevokeWorkspaceInvitationMutation,
+  useGetInvitationPreviewQuery,
+  useAcceptInvitationMutation,
 } = workspacesApi;
