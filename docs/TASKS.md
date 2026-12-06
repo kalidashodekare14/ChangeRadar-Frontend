@@ -297,14 +297,17 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ## Definition of Done (every MVP task)
 
-1. Follows `ARCHITECTURE.md` and the backend API contract.
+1. Follows `ARCHITECTURE.md`, `docs/PLAN.md`, and the backend API contract (`docs/api-contract.md`).
 2. Loading, error, empty and success states handled.
-3. Tests written and passing.
+3. Tests written and passing (MSW-based unit/component; relevant E2E where specified).
 4. TypeScript and lint pass.
 5. Accessible and responsive.
 6. No secrets or document content exposed.
-7. Documentation updated when necessary.
-8. Marked `[x]` only after verification.
+7. Documentation updated when necessary (including `docs/SETUP_DECISIONS.md` / `docs/VERIFICATION_LOG.md` when applicable).
+8. **DRY (mandatory):** No duplicated fetch/retry/error/polling logic outside approved shared layers (`baseApi`/`lib/api`, shared `usePolling`). No copy-pasted feature UI flows (forms/tables/filters/badges/modals/empty-error shells/test fixtures) where a shared abstraction in `ui/`, `shared/`, `hooks/`, `lib/`, or `store/` exists; extract first or record a follow-up task.
+9. **Tokens & theme:** New UI uses semantic design tokens (incl. `diff-*`, `status-*`, severity) from the approved token set recorded in `docs/SETUP_DECISIONS.md` (or `docs/ARCHITECTURE.md`); no ad-hoc raw color literals for semantic states.
+10. **Live backend awareness:** When integration is touched, validate against the live Render backend (`https://changeradar-backend.onrender.com`) in the appropriate mode (`NEXT_PUBLIC_API_MOCKING`) and reconcile any contract mismatch with `docs/api-contract.md` before proceeding.
+11. Marked `[x]` only after verification.
 
 ---
 

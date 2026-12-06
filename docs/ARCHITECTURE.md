@@ -5,7 +5,7 @@
 **Version:** 2.1 — Full Architecture with MVP Scope (development-ready)
 **Last updated:** 2026-11-27
 **Status:** Ready for development (v2.1 readiness review applied)
-**Companion files:** `frontend/TASKS.md`, `backend/ARCHITECTURE.md` (system overview, database, API contract)
+**Companion files:** `docs/TASKS.md`, `docs/PLAN.md`, `backend/ARCHITECTURE.md` (system overview, database, API contract). The live backend base for integration verification is `https://changeradar-backend.onrender.com` (see `docs/PLAN.md`).
 
 > Every frontend decision from v1 is kept. Parts A–C describe the design and what is built in the **MVP**. Features that are designed but **not built now** are marked **⏸ Deferred** and specified in **Part D — Future Scope**.
 >

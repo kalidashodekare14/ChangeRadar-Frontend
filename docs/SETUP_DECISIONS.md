@@ -1,0 +1,219 @@
+# ChangeRadar Frontend — Setup Decisions
+
+**Last updated:** 2026-12-07  
+**Source plan:** `docs/PLAN.md` (Phase A)  
+**Backend contract:** `docs/api-contract.md` (authoritative for API behavior)
+
+This file records decisions that must be made/confirmed **before** heavy UI implementation. Update it as Phase 0 pins versions and as verification continues.
+
+---
+
+## A1. Tooling & routing decisions
+
+### Confirmed stack (target)
+The following stack is confirmed for the frontend (versions pinned in `package.json` for Phase 0 scaffold):
+
+- **Framework:** Next.js (App Router) — pinned `next@15.1.11`
+- **Language:** TypeScript (strict) — pinned `typescript@^5.6.3`
+- **Styling:** Tailwind CSS — pinned `tailwindcss@^3.4.14`
+- **UI components:** shadcn/ui (to be initialized in Phase 1)
+- **Global client state:** Redux Toolkit — pinned `@reduxjs/toolkit@^2.3.0`, `react-redux@^9.1.2`
+- **Server/API state:** RTK Query (included in Redux Toolkit)
+- **Forms:** React Hook Form — pinned `react-hook-form@^7.53.0`
+- **Validation:** Zod — pinned `zod@^3.23.8`, `@hookform/resolvers@^3.9.0`
+- **Theming:** `next-themes` — pinned `next-themes@^0.4.3`
+- **Virtualization:** `@tanstack/react-virtual` — pinned `@tanstack/react-virtual@^3.10.8`
+- **Testing:** Vitest `^2.1.3`, React Testing Library `^16.0.1`, MSW `^2.6.0`, Playwright `@playwright/test@^1.48.2`, axe `@axe-core/playwright@^4.10.0`
+
+### Pinned versions (package.json)
+See `package.json` for the full list. Key pins: Next.js 15.1.11, React 18.3.1, TypeScript 5.6.3, Tailwind 3.4.14, ESLint 8.57.1 + `eslint-config-next@15.1.11` (with `overrides.es-abstract@^1.23.3` to resolve ESLint plugin load issues).
+
+### Route protection file (middleware vs proxy)
+Route protection is **preliminary only** (backend authorization is authoritative). The file name depends on the pinned Next.js version:
+
+- If **Next.js ≤ 15** → use **`middleware.ts`**
+- If **Next.js ≥ 16** → use **`proxy.ts`**
+
+**Decision (2026-12-07):** Pinned **Next.js 15.1.11** (≤15) ⇒ use **`middleware.ts`**.
+
+| Item | Value |
+|---|---|
+| Pinned Next.js version | `15.1.11` |
+| Chosen route-protection file | `middleware.ts` (stub created; full logic in Phase 1/3 per `docs/ARCHITECTURE.md`) |
+| Notes | Preliminary check only (e.g. presence of `cr_access` cookie) + redirect with safe `next`; do not treat as authz. |
+
+---
+
+## A2. Color System & Theme Tokens (record before building UI)
+
+### Theme modes
+- Use `next-themes` with modes: **Light**, **Dark**, **System**.
+- Token source of truth: **CSS variables** (e.g. in global styles) mapped into Tailwind theme.
+
+### Required semantic token groups (minimum)
+Implement and use these semantic tokens (names below are the intended API; final naming can be adjusted consistently in code but must be recorded here if changed).
+
+#### Surfaces, text, borders, inputs
+| Token (semantic) | CSS variable (suggested) | Tailwind usage (suggested) | Light | Dark | Notes |
+|---|---|---|---|---|---|
+| background | `--background` | `bg-background` | `#FFFFFF` | `#0B1220` | App/page background (high contrast) |
+| foreground | `--foreground` | `text-foreground` | `#0F172A` | `#E5E7EB` | Primary text |
+| card | `--card` | `bg-card` | `#FFFFFF` | `#111827` | Cards/panels |
+| card-foreground | `--card-foreground` | `text-card-foreground` | `#0F172A` | `#E5E7EB` | Text on cards |
+| popover | `--popover` | `bg-popover` | `#FFFFFF` | `#0F172A` | Menus/popovers |
+| popover-foreground | `--popover-foreground` | `text-popover-foreground` | `#0F172A` | `#E5E7EB` | Text on popovers |
+| muted | `--muted` | `bg-muted` | `#F1F5F9` | `#1F2937` | Subtle surfaces |
+| muted-foreground | `--muted-foreground` | `text-muted-foreground` | `#475569` | `#9CA3AF` | Secondary text |
+| border | `--border` | `border-border` | `#CBD5E1` | `#334155` | Default borders |
+| input | `--input` | `border-input` | `#CBD5E1` | `#334155` | Input borders |
+| ring | `--ring` | `ring-ring` | `#2563EB` | `#60A5FA` | Focus ring |
+
+#### Actions
+| Token (semantic) | CSS variable (suggested) | Tailwind usage (suggested) | Light | Dark | Notes |
+|---|---|---|---|---|---|
+| primary | `--primary` | `bg-primary text-primary-foreground` | `#1D4ED8` | `#60A5FA` | Primary actions |
+| primary-foreground | `--primary-foreground` | — | `#FFFFFF` | `#0B1220` | Text on primary |
+| primary-hover | `--primary-hover` | hover bg (e.g. `hover:bg-primary-hover`) | `#1E40AF` | `#3B82F6` | Button/link hover for primary |
+| secondary | `--secondary` | `bg-secondary text-secondary-foreground` | `#E2E8F0` | `#1F2937` | Secondary actions |
+| secondary-foreground | `--secondary-foreground` | — | `#0F172A` | `#E5E7EB` | Text on secondary |
+| secondary-hover | `--secondary-hover` | hover bg | `#CBD5E1` | `#334155` | Hover for secondary |
+| destructive | `--destructive` | `bg-destructive text-destructive-foreground` | `#DC2626` | `#F87171` | Destructive actions |
+| destructive-foreground | `--destructive-foreground` | — | `#FFFFFF` | `#0B1220` | Text on destructive |
+| destructive-hover | `--destructive-hover` | hover bg | `#B91C1C` | `#EF4444` | Hover for destructive |
+| accent | `--accent` | `bg-accent text-accent-foreground` | `#DBEAFE` | `#1E3A8A` | Accent surfaces |
+| accent-foreground | `--accent-foreground` | — | `#1E3A8A` | `#DBEAFE` | Text on accent |
+| accent-hover | `--accent-hover` | hover bg | `#BFDBFE` | `#1E3A8A` (use subtle overlay in practice) | Hover for accent (tune if needed) |
+
+#### Diff / comparison semantics (must be clear in both themes; never color-only meaning)
+| Token (semantic) | CSS variable (suggested) | Suggested usage | Light | Dark | Notes |
+|---|---|---|---|---|---|
+| diff-added | `--diff-added` | bg/border/text accents for added | `#166534` (fg/strong) / bg `#DCFCE7` | `#86EFAC` (fg/strong) / bg `#0B2A17` | Use with `+`/labels/icons |
+| diff-removed | `--diff-removed` | bg/border/text accents for removed | `#991B1B` / bg `#FEE2E2` | `#FCA5A5` / bg `#2A0B0B` | Use with `-`/labels/icons |
+| diff-modified | `--diff-modified` | bg/border/text accents for modified | `#92400E` / bg `#FEF3C7` | `#FCD34D` / bg `#2A1F05` | “Changed”; use markers |
+| diff-structural | `--diff-structural` | bg/border/text accents for structural | `#1E40AF` / bg `#DBEAFE` | `#93C5FD` / bg `#0B1F3A` | Structural changes |
+
+Implementation note: you may define separate vars like `--diff-added-bg`, `--diff-added-fg`, `--diff-added-border` if helpful; record the final scheme here when implemented.
+
+#### Async / Processing / AI status semantics
+| Token (semantic) | CSS variable (suggested) | Suggested usage | Light | Dark | Notes |
+|---|---|---|---|---|---|
+| status-queued | `--status-queued` | badges/chips | fg `#334155` / bg `#E2E8F0` | fg `#CBD5E1` / bg `#1F2937` | Queued |
+| status-processing | `--status-processing` | badges/chips/spinners | fg `#1D4ED8` / bg `#DBEAFE` | fg `#93C5FD` / bg `#0B1F3A` | Processing/running |
+| status-completed | `--status-completed` | badges/chips | fg `#166534` / bg `#DCFCE7` | fg `#86EFAC` / bg `#0B2A17` | Completed/success |
+| status-failed | `--status-failed` | badges/chips | fg `#991B1B` / bg `#FEE2E2` | fg `#FCA5A5` / bg `#2A0B0B` | Failed/error |
+| status-cancelled | `--status-cancelled` | badges/chips | fg `#475569` / bg `#F1F5F9` | fg `#9CA3AF` / bg `#1F2937` | Cancelled/stopped |
+
+#### Severity semantics (align with product labels)
+| Token (semantic) | Suggested usage | Light (fg/bg idea) | Dark (fg/bg idea) | Notes |
+|---|---|---|---|---|
+| severity-low | badges | `#334155` / `#E2E8F0` | `#CBD5E1` / `#1F2937` | Low |
+| severity-medium | badges | `#92400E` / `#FEF3C7` | `#FCD34D` / `#2A1F05` | Medium |
+| severity-high | badges | `#9A3412` / `#FFEDD5` | `#FDBA74` / `#2A1608` | High |
+| severity-critical | badges | `#991B1B` / `#FEE2E2` | `#FCA5A5` / `#2A0B0B` | Critical |
+
+### Accessibility/contrast requirements
+- Verify contrast for text on surfaces and for badge/label states in both Light and Dark.
+- Diff meaning must never rely on color alone (use labels/icons/markers per `docs/ARCHITECTURE.md`).
+
+### Approved tokens (final)
+- **Status:** Initial palette proposed above (2026-12-07).  
+- **Action:** During Phase 1, implement these (or adjusted values) and update this table to the **final approved** values used in code (single source of truth recorded here).
+
+---
+
+## A3. Live Backend Integration (Render) decisions
+
+| Item | Value |
+|---|---|
+| Live backend (verification/direct) | `https://changeradar-backend.onrender.com` |
+| API prefix (backend) | `/api/v1` (see `docs/api-contract.md`) |
+| Frontend app calls | Prefer same-origin `/api/v1` via Next.js rewrite to `BACKEND_URL` (avoids CORS/cookie issues) |
+| `BACKEND_URL` (local dev, live Render) | `https://changeradar-backend.onrender.com` |
+| `BACKEND_URL` (local dev, local backend) | e.g. `http://localhost:4000` (set to your local API origin) |
+| `BACKEND_URL` (staging/prod) | Set per deployment environment (same-origin rewrite target) |
+
+### Mocking mode
+- `NEXT_PUBLIC_API_MOCKING=true|false`
+  - Tests: always mock (MSW) unless explicitly stated otherwise.
+  - Dev: optional MSW; can also run against live Render by setting `BACKEND_URL=https://changeradar-backend.onrender.com` and `NEXT_PUBLIC_API_MOCKING=false` (recommended path via rewrite/same-origin behavior as designed).
+
+### Operational notes (Render)
+- Free-tier/service sleep can cause **cold starts** and added latency on first requests. Testing should allow retries/timeouts appropriately and must not hide real errors.
+- If live responses differ from `docs/api-contract.md`, **stop wiring feature flows**: capture sanitized evidence, reconcile `docs/api-contract.md` (if backend intended), then update types/MSW/tests.
+
+---
+
+## A4. Environment variables
+
+Record the required variables (minimum). Add others discovered in Phase 0.
+
+| Variable | Required | Example / notes |
+|---|---:|---|
+| `BACKEND_URL` | Yes | `https://changeradar-backend.onrender.com` (live) or local backend URL |
+| `NEXT_PUBLIC_APP_URL` | Yes | e.g. `http://localhost:3000` (dev), staging/prod URL |
+| `NEXT_PUBLIC_STORAGE_ORIGIN` | Yes | Origin used for direct uploads/downloads context (per `docs/ARCHITECTURE.md`) |
+| `NEXT_PUBLIC_GITHUB_URL` | Yes (if used) | Repo/link for UI |
+| `NEXT_PUBLIC_API_MOCKING` | Yes | `true` or `false` |
+| `NEXT_PUBLIC_DEMO_ENABLED` | Yes | `true` or `false` (controls “Try demo” UI) |
+
+Additional variables discovered in Phase 0 (fill in):
+- _None recorded yet._
+
+---
+
+## Phase 0 — Live Backend Verification Log (Render)
+
+**Target:** `https://changeradar-backend.onrender.com` (API base `/api/v1`)
+
+### V0.1 Health & readiness (no auth)
+- **GET** `/api/v1/health`  
+  - Result (2026-12-07, observed): **HTTP 200**  
+  - Body: `{ "success": true, "data": { "status": "ok" }, "correlationId": "..." }`  
+  - Notes: Matches `docs/api-contract.md` §5.11 (`data.status === "ok"`).
+- **GET** `/api/v1/health/ready`  
+  - Result (2026-12-07, observed): **HTTP 200**  
+  - Body: `{ "success": true, "data": { "status": "ok", "checks": { "database": "up", "redis": "up", "storage": "up" } }, "correlationId": "..." }`  
+  - Notes: Matches `docs/api-contract.md` §5.11. Cold-start latency possible on Render (not measured precisely here).
+
+### V0.2 Envelope verification
+- **Success envelope (observed):** `{ success: true, data, correlationId }` (and `meta` when paginated per contract). ✅ Matches contract.
+- **Error envelope (observed via `GET /api/v1/auth/me` with no cookies):** **HTTP 401**  
+  - Body: `{ "success": false, "statusCode": 401, "errorCode": "UNAUTHENTICATED", "message": "unauthenticated", "correlationId": "...", "timestamp": "...", "path": "/api/v1/auth/me" }`  
+  - ✅ Matches `docs/api-contract.md` §3.2/§2.4 (`UNAUTHENTICATED`).
+
+### V0.3 CORS (browser context)
+Checked with `Origin: http://localhost:3000` using `curl` (representative):
+
+- **GET** `/api/v1/health` with `Origin: http://localhost:3000` → **HTTP 200**, **no `Access-Control-Allow-*` headers observed** in response.
+- **OPTIONS** `/api/v1/auth/csrf` with `Origin` and `Access-Control-Request-Method: GET` → **HTTP 404** with JSON error body (non-CORS preflight success), **no `Access-Control-Allow-*` headers observed**.
+
+**Assessment:** No CORS allowances observed from the backend for the tested cross-origin requests. This is consistent with `docs/api-contract.md` note that no `app.enableCors(...)` is configured in backend code.  
+**Implication:** Direct browser calls from arbitrary origins to `https://changeradar-backend.onrender.com` are likely blocked by CORS. **Prefer same-origin via Next.js rewrite** (`/api/*` → `BACKEND_URL`) as specified in `docs/ARCHITECTURE.md`/`docs/PLAN.md`.
+
+### V0.4 Cookies & CSRF over HTTPS
+- **GET** `/api/v1/auth/csrf` (2026-12-07, observed): **HTTP 200**  
+  - Response body: `{ "success": true, "data": { "csrfToken": "<token>" }, "correlationId": "..." }`
+  - **Set-Cookie:** `cr_csrf=<token>; Max-Age=2592000; Path=/; Expires=...; Secure; SameSite=Lax`  
+  - **HttpOnly:** not set (present as a non-HttpOnly cookie) ✅ matches contract (`cr_csrf` HttpOnly false).
+  - **Secure:** set (HTTPS) ✅ expected.
+  - **SameSite:** `Lax` ✅ matches contract.
+  - **Path:** `/` ✅ matches contract.
+  - Token in body matches cookie value in the observed response ✅.
+
+### V0.5 Auth smoke (safe, minimal)
+- Not executed against live Render in this session beyond V0.2 (`/auth/me` unauthenticated).  
+- **Recommended next checks (manual, safe):**
+  - `POST /api/v1/auth/login` with invalid credentials (include CSRF flow) → expect `401 INVALID_CREDENTIALS` with standard error envelope. Do **not** create/commit real credentials; avoid creating persistent test users on production unless approved.
+
+### Discrepancies vs `docs/api-contract.md`
+- **None observed** for checked endpoints:
+  - Health/readiness shapes and success envelope match.
+  - `/auth/me` unauthenticated error envelope and `errorCode: "UNAUTHENTICATED"` match.
+  - `/auth/csrf` response shape and `cr_csrf` cookie attributes (HttpOnly false, Secure, SameSite=Lax, Path=/, ~30 days) match.
+- **Operational note (not a contract discrepancy):** CORS headers are not present on tested cross-origin requests; contract already notes absence of backend CORS config. Reinforces using same-origin rewrites.
+
+### Open items / follow-ups
+- Pin Next.js version in Phase 0 and fill A1 “Pinned versions” + chosen route-protection file.
+- Implement token CSS vars in Phase 1 from A2 table and then update A2 “Approved tokens (final)” to the implemented values.
+- Perform V0.5 invalid-login CSRF+POST check during Phase 2 integration hardening (document results here).
+- If any future live call differs from `docs/api-contract.md`, record it here and reconcile contract first.
