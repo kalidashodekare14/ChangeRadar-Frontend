@@ -116,8 +116,19 @@ Implementation note: you may define separate vars like `--diff-added-bg`, `--dif
 - Diff meaning must never rely on color alone (use labels/icons/markers per `docs/ARCHITECTURE.md`).
 
 ### Approved tokens (final)
-- **Status:** Initial palette proposed above (2026-12-07).  
-- **Action:** During Phase 1, implement these (or adjusted values) and update this table to the **final approved** values used in code (single source of truth recorded here).
+- **Status:** **Finalized (implemented in Phase 1, 2026-12-07).** Implemented in `src/styles/globals.css` and mapped in `tailwind.config.ts` (CSS-variable based). This table remains the reference; update here if values change.
+
+---
+
+## A5. Frontend coding standards (Phase 1, concise)
+
+- **Structure:** Follow `src/` layers (`app`, `features`, `ui`, `shared`, `layouts`, `lib`, `hooks`, `store`, `types`, `styles`, `test`) per `docs/ARCHITECTURE.md` §4.
+- **Imports:** Use `@/*` alias. Do not import from `@/features/*` inside `ui/`, `shared/`, `lib/`, `hooks/`, or `types/` (enforced by ESLint `no-restricted-imports` override). Features may import from shared layers and other features only via a feature’s public `index.ts` when introduced.
+- **Tokens:** Use semantic CSS/Tailwind tokens (`bg-background`, `text-foreground`, `diff-*`, `status-*`, `severity-*`) — no ad-hoc hex for semantic states in app code. Diff/status meaning must not rely on color alone (use labels/icons/symbols).
+- **UI primitives:** Prefer generated `src/ui/*` (shadcn/ui) for base primitives; compose reusable patterns in `src/shared/*`.
+- **Toasts:** Use `sonner` via the global `Toaster` (wired in `Providers`). Call `toast.*` from client code as needed.
+- **State:** Server state via RTK Query (Phase 2+); client/UI prefs in Redux `uiSlice` where appropriate; forms via RHF + Zod later.
+- **A11y/responsive:** Keep semantic HTML, visible focus, and mobile-first responsive patterns consistent with ARCHITECTURE §11/§10.
 
 ---
 

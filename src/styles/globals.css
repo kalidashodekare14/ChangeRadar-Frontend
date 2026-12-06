@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #ffffff;
+    --foreground: #0f172a;
+    --card: #ffffff;
+    --card-foreground: #0f172a;
+    --popover: #ffffff;
+    --popover-foreground: #0f172a;
+    --muted: #f1f5f9;
+    --muted-foreground: #475569;
+    --border: #cbd5e1;
+    --input: #cbd5e1;
+    --ring: #2563eb;
+
+    --primary: #1d4ed8;
+    --primary-foreground: #ffffff;
+    --primary-hover: #1e40af;
+    --secondary: #e2e8f0;
+    --secondary-foreground: #0f172a;
+    --secondary-hover: #cbd5e1;
+    --destructive: #dc2626;
+    --destructive-foreground: #ffffff;
+    --destructive-hover: #b91c1c;
+    --accent: #dbeafe;
+    --accent-foreground: #1e3a8a;
+    --accent-hover: #bfdbfe;
+
+    /* Diff semantics */
+    --diff-added-fg: #166534;
+    --diff-added-bg: #dcfce7;
+    --diff-added-border: #166534;
+    --diff-removed-fg: #991b1b;
+    --diff-removed-bg: #fee2e2;
+    --diff-removed-border: #991b1b;
+    --diff-modified-fg: #92400e;
+    --diff-modified-bg: #fef3c7;
+    --diff-modified-border: #92400e;
+    --diff-structural-fg: #1e40af;
+    --diff-structural-bg: #dbeafe;
+    --diff-structural-border: #1e40af;
+
+    /* Status semantics */
+    --status-queued-fg: #334155;
+    --status-queued-bg: #e2e8f0;
+    --status-processing-fg: #1d4ed8;
+    --status-processing-bg: #dbeafe;
+    --status-completed-fg: #166534;
+    --status-completed-bg: #dcfce7;
+    --status-failed-fg: #991b1b;
+    --status-failed-bg: #fee2e2;
+    --status-cancelled-fg: #475569;
+    --status-cancelled-bg: #f1f5f9;
+
+    /* Severity semantics */
+    --severity-low-fg: #334155;
+    --severity-low-bg: #e2e8f0;
+    --severity-medium-fg: #92400e;
+    --severity-medium-bg: #fef3c7;
+    --severity-high-fg: #9a3412;
+    --severity-high-bg: #ffedd5;
+    --severity-critical-fg: #991b1b;
+    --severity-critical-bg: #fee2e2;
+
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --background: #0b1220;
+    --foreground: #e5e7eb;
+    --card: #111827;
+    --card-foreground: #e5e7eb;
+    --popover: #0f172a;
+    --popover-foreground: #e5e7eb;
+    --muted: #1f2937;
+    --muted-foreground: #9ca3af;
+    --border: #334155;
+    --input: #334155;
+    --ring: #60a5fa;
+
+    --primary: #60a5fa;
+    --primary-foreground: #0b1220;
+    --primary-hover: #3b82f6;
+    --secondary: #1f2937;
+    --secondary-foreground: #e5e7eb;
+    --secondary-hover: #334155;
+    --destructive: #f87171;
+    --destructive-foreground: #0b1220;
+    --destructive-hover: #ef4444;
+    --accent: #1e3a8a;
+    --accent-foreground: #dbeafe;
+    --accent-hover: #1e3a8a;
+
+    --diff-added-fg: #86efac;
+    --diff-added-bg: #0b2a17;
+    --diff-added-border: #86efac;
+    --diff-removed-fg: #fca5a5;
+    --diff-removed-bg: #2a0b0b;
+    --diff-removed-border: #fca5a5;
+    --diff-modified-fg: #fcd34d;
+    --diff-modified-bg: #2a1f05;
+    --diff-modified-border: #fcd34d;
+    --diff-structural-fg: #93c5fd;
+    --diff-structural-bg: #0b1f3a;
+    --diff-structural-border: #93c5fd;
+
+    --status-queued-fg: #cbd5e1;
+    --status-queued-bg: #1f2937;
+    --status-processing-fg: #93c5fd;
+    --status-processing-bg: #0b1f3a;
+    --status-completed-fg: #86efac;
+    --status-completed-bg: #0b2a17;
+    --status-failed-fg: #fca5a5;
+    --status-failed-bg: #2a0b0b;
+    --status-cancelled-fg: #9ca3af;
+    --status-cancelled-bg: #1f2937;
+
+    --severity-low-fg: #cbd5e1;
+    --severity-low-bg: #1f2937;
+    --severity-medium-fg: #fcd34d;
+    --severity-medium-bg: #2a1f05;
+    --severity-high-fg: #fdba74;
+    --severity-high-bg: #2a1608;
+    --severity-critical-fg: #fca5a5;
+    --severity-critical-bg: #2a0b0b;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

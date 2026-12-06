@@ -2,5 +2,23 @@
   "extends": ["next/core-web-vitals"],
   "rules": {
     "react/no-danger": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/ui/**/*.{ts,tsx}", "src/shared/**/*.{ts,tsx}", "src/lib/**/*.{ts,tsx}", "src/hooks/**/*.{ts,tsx}", "src/types/**/*.{ts,tsx}"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/features", "@/features/*", "../features/*", "../../features/*"],
+                "message": "ui/shared/lib/hooks/types must not import from features."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }
