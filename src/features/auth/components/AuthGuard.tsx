@@ -6,17 +6,10 @@ import { usePathname } from "next/navigation";
 import { useGetMeQuery } from "@/features/auth/api";
 import { LoadingSkeleton } from "@/shared/LoadingSkeleton";
 import { ErrorState } from "@/shared/ErrorState";
-import { AccountMenu } from "./AccountMenu";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const {
-    data: user,
-    isLoading,
-    isFetching,
-    isError,
-    refetch,
-  } = useGetMeQuery();
+  const { data: user, isLoading, isError, refetch } = useGetMeQuery();
 
   if (isLoading) {
     return (
@@ -57,7 +50,10 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
             onRetry={() => refetch()}
           />
           <div className="mt-4 text-center">
-            <Link href={`/login?next=${encodeURIComponent(pathname || "/workspaces")}`} className="text-sm text-primary underline underline-offset-4">
+            <Link
+              href={`/login?next=${encodeURIComponent(pathname || "/workspaces")}`}
+              className="text-sm text-primary underline underline-offset-4"
+            >
               Go to sign in
             </Link>
           </div>
@@ -66,30 +62,5 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-card">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-          <div className="flex items-center gap-4">
-            <Link href="/workspaces" className="text-sm font-semibold text-foreground">
-              ChangeRadar
-            </Link>
-            <nav className="hidden items-center gap-3 text-sm text-muted-foreground sm:flex" aria-label="Primary">
-              <Link href="/workspaces" className="hover:text-foreground">
-                Workspaces
-              </Link>
-              <Link href="/account" className="hover:text-foreground">
-                Account
-              </Link>
-            </nav>
-          </div>
-          <div className="flex items-center gap-2">
-            {isFetching ? <span className="text-xs text-muted-foreground">Syncing...</span> : null}
-            <AccountMenu user={user} />
-          </div>
-        </div>
-      </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
-    </div>
-  );
+  return <>{children}</>;
 }

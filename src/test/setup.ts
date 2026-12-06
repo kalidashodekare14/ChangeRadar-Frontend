@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom/vitest";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { server } from "./msw/server";
 import { resetCsrfBootstrapForTests } from "@/lib/api/csrf";
 import { resetApiAuthStateForTests } from "@/lib/api/baseApi";
@@ -7,6 +7,12 @@ import { setOnAuthFailure } from "@/lib/api/auth-events";
 
 beforeAll(() => {
   server.listen({ onUnhandledRequest: "error" });
+  if (typeof window !== "undefined" && typeof window.HTMLElement !== "undefined") {
+    window.HTMLElement.prototype.scrollIntoView = vi.fn();
+    window.HTMLElement.prototype.hasPointerCapture = vi.fn() as unknown as typeof window.HTMLElement.prototype.hasPointerCapture;
+    window.HTMLElement.prototype.setPointerCapture = vi.fn() as unknown as typeof window.HTMLElement.prototype.setPointerCapture;
+    window.HTMLElement.prototype.releasePointerCapture = vi.fn() as unknown as typeof window.HTMLElement.prototype.releasePointerCapture;
+  }
 });
 
 afterEach(() => {

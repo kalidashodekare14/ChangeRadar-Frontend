@@ -290,3 +290,23 @@ Target: https://changeradar-backend.onrender.com (HTTPS). No persistent test use
 - **V3.5 GET /api/v1/auth/sessions without session**  PASS (HTTP 401). Error envelope: UNAUTHENTICATED.
 
 **Assessment:** Live backend auth/CSRF/error-envelope behavior matches the contract shapes used by Phase 3 UI. No contract discrepancies observed. Demo endpoint was not invoked during live verification (safe/no-data-creation check).
+## Phase 4 - Workspaces, Settings and Members (implemented)
+
+### A8. Phase 4 implementation notes
+- **Feature module:** `src/features/workspaces/` added with `types.ts`, `schemas.ts`, `api.ts` (RTK Query `injectEndpoints` only), `hooks/useWorkspaceRole.ts`, components `Can`, `WorkspaceSwitcher`, `WorkspaceSettingsForm`, `MembersTable`, and `index.ts` public exports.
+- **Routes/layout:** replaced placeholder `/workspaces` with real selection/create UI; added workspace area routes `/w/[workspaceId]` (overview), `/w/[workspaceId]/settings`, `/w/[workspaceId]/settings/members` and `src/app/(app)/w/[workspaceId]/layout.tsx` workspace shell (sidebar/header/switcher/mobile sheet). `(app)` topbar chrome moved to `src/app/(app)/(topbar)/layout.tsx`; `AuthGuard` kept as auth gate (no duplicated auth logic).
+- **Permission model:** `useWorkspaceRole()` reads `myRole` + `permissions` from `GET /workspaces/:workspaceId` (RTK Query cache). `<Can>` checks API-returned permissions (no frontend role matrix) and applies the explicit UI rule: allow `document:delete` when `document:delete:own` is present and `ownerId === currentUser.id` (A8 / TASKS Phase 4). Backend remains authoritative.
+- **Workspace not found / last workspace:** `WORKSPACE_NOT_FOUND` (404) renders a dedicated not-found state with link to `/workspaces`; stored `lastWorkspaceId` is cleared when the missing workspace matches the stored id. Successful workspace load updates `lastWorkspaceId`.
+- **Members:** role update uses workspace member id (`workspace_members.id`), role options limited to ADMIN/MEMBER/VIEWER; remove-member and leave-workspace use confirmation (`ConfirmDialog`) and handle `LAST_OWNER` with explicit user-facing message. Self is identified by matching `/auth/me` user id to member `user.id`.
+- **Forms/UI:** RHF+Zod for create/settings; server validation mapped via `applyApiFieldErrors`; toasts via Sonner; shared primitives reused (`PageHeader`, `EmptyState`, `ErrorState`, `LoadingSkeleton`, `ConfirmDialog`, `FormField`, shadcn UI). Semantic tokens only.
+- **Invitations:** intentionally not implemented (Phase 8).
+
+### V4 - Phase 4 live verification (Render) (2026-12-06)
+Target: `https://changeradar-backend.onrender.com` (HTTPS). No tokens/cookies logged; no persistent test users/workspaces created.
+
+- **V4.1 `GET /api/v1/health`** - PASS (HTTP 200), `{"success":true,"data":{"status":"ok"},...}`.
+- **V4.2 `GET /api/v1/auth/csrf`** - PASS (HTTP 200). Returned `csrfToken`; `Set-Cookie` included `cr_csrf=<redacted>; Max-Age=2592000; Path=/; Expires=Tue, 05 Jan 2027 ... GMT; Secure; SameSite=Lax` (not HttpOnly). Matches contract.
+- **V4.3 `GET /api/v1/workspaces` without session** - PASS (HTTP 401). Error envelope: `UNAUTHENTICATED`, includes `correlationId`, `timestamp`, `path`.
+- **V4.4 `GET /api/v1/workspaces/missing-id` without session** - PASS (HTTP 401). Error envelope: `UNAUTHENTICATED` (cannot safely confirm authenticated `WORKSPACE_NOT_FOUND` without credentials; 404 mapping is covered by MSW/component tests).
+
+**Assessment:** Live backend is reachable and CSRF/auth/error envelope shapes for workspace endpoints match the contract used by Phase 4. Authenticated workspace CRUD/member mutation smoke was not executed to avoid creating persistent production data (no approved test credentials). No contract discrepancies observed.
