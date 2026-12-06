@@ -310,3 +310,26 @@ Target: `https://changeradar-backend.onrender.com` (HTTPS). No tokens/cookies lo
 - **V4.4 `GET /api/v1/workspaces/missing-id` without session** - PASS (HTTP 401). Error envelope: `UNAUTHENTICATED` (cannot safely confirm authenticated `WORKSPACE_NOT_FOUND` without credentials; 404 mapping is covered by MSW/component tests).
 
 **Assessment:** Live backend is reachable and CSRF/auth/error envelope shapes for workspace endpoints match the contract used by Phase 4. Authenticated workspace CRUD/member mutation smoke was not executed to avoid creating persistent production data (no approved test credentials). No contract discrepancies observed.
+
+## Phase 5 - App Shell, Documents & Upload (implemented)
+
+### A9. Phase 5 implementation notes
+- **Shell:** Extended existing workspace layout (src/app/(app)/w/[workspaceId]/layout.tsx) with a Documents nav item and account menu in the workspace header (fallback Account link when user is unavailable). No refactor of generic src/layouts/AppShell.tsx.
+- **Feature module:** Added src/features/documents/ (	ypes.ts, schemas.ts, pi.ts, hooks/useVersionUpload.ts, components, tests, index.ts). Added minimal read-only src/features/comparisons/ query (GET /workspaces/:workspaceId/comparisons?documentId=...) for the document-detail comparisons list (no comparison creation flow).
+- **Routes:** /w/[workspaceId]/documents (list/filter/sort/pagination/create/row actions), /w/[workspaceId]/documents/[documentId] (metadata, versions, upload, read-only comparisons), /w/[workspaceId]/documents/[documentId]/versions/[versionId] (structured preview + download).
+- **Upload flow:** Presigned flow only (upload-url -> direct storage PUT via XMLHttpRequest for progress/cancel -> complete upload -> poll version status). Storage PUT uses no cookies/CSRF and sets only file content type. Failed/canceled/duplicate uploads never produce a ready UI state; DUPLICATE_VERSION maps to a friendly message.
+- **Preview:** Version content rendered as sanitized text blocks (no raw HTML). Large content uses @tanstack/react-virtual; ?block=<blockId> scrolls to and highlights the target block with a safe "not found" message.
+- **Permissions:** Reused <Can>; extended it to accept permission: string | string[] for OR checks (used for delete: document:delete / document:delete:own while keeping owner-id rule support).
+- **Tests (Vitest + RTL + MSW):** document list/filter/create, permission gating, file validation, upload presign+PUT progress+complete+polling ready, duplicate-version error, cancel, version preview virtualized render + ?block= highlight/scroll.
+
+### V5 - Phase 5 verification (local) (2026-12-06)
+- 
+pm run lint - PASS
+- 
+pm run typecheck - PASS
+- 
+pm run test - PASS (16 files, 68 tests)
+- 
+pm run build - PASS (Next.js production build; document routes present)
+
+**Notes / follow-ups:** Local MinIO CORS for direct browser PUT was not verified in this environment (no local MinIO/backend stack running here). Live backend mutation smoke was not run to avoid creating persistent production data; MSW covers contract-shaped flows.

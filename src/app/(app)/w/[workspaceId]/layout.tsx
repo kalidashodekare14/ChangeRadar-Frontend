@@ -3,9 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { Building2, Settings, Users, LayoutDashboard, ArrowLeft } from "lucide-react";
+import { Building2, Settings, Users, LayoutDashboard, ArrowLeft, FileText } from "lucide-react";
 import { useGetWorkspaceQuery } from "@/features/workspaces/api";
 import { WorkspaceSwitcher } from "@/features/workspaces/components/WorkspaceSwitcher";
+import { useGetMeQuery } from "@/features/auth/api";
+import { AccountMenu } from "@/features/auth/components/AccountMenu";
 import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setLastWorkspaceId } from "@/store/uiSlice";
 import { LoadingSkeleton } from "@/shared/LoadingSkeleton";
@@ -18,6 +20,7 @@ function NavLinks({ workspaceId, onNavigate }: { workspaceId: string; onNavigate
   const pathname = usePathname();
   const links = [
     { href: `/w/${workspaceId}`, label: "Overview", icon: LayoutDashboard },
+    { href: `/w/${workspaceId}/documents`, label: "Documents", icon: FileText },
     { href: `/w/${workspaceId}/settings`, label: "Settings", icon: Settings },
     { href: `/w/${workspaceId}/settings/members`, label: "Members", icon: Users },
   ];
@@ -58,6 +61,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const dispatch = useAppDispatch();
   const storedLastWorkspaceId = useAppSelector((s) => s.ui.lastWorkspaceId);
   const { data: workspace, isLoading, isError, error, refetch } = useGetWorkspaceQuery(workspaceId);
+  const { data: me } = useGetMeQuery();
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -177,9 +181,13 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                 <WorkspaceSwitcher currentWorkspaceId={workspaceId} currentWorkspaceName={workspace.name} />
               </div>
               <div className="flex items-center gap-2">
-                <Button asChild variant="ghost" size="sm">
-                  <Link href="/account">Account</Link>
-                </Button>
+                {me ? (
+                  <AccountMenu user={me} />
+                ) : (
+                  <Button asChild variant="ghost" size="sm">
+                    <Link href="/account">Account</Link>
+                  </Button>
+                )}
               </div>
             </div>
           </header>
