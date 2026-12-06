@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" role="img" aria-label="ChangeRadar comparison viewer preview">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#111827"/>
+      <stop offset="100%" stop-color="#0b1220"/>
+    </linearGradient>
+    <style>
+      .text { font-family: Inter, Arial, sans-serif; fill: #e5e7eb; }
+      .muted { font-family: Inter, Arial, sans-serif; fill: #9ca3af; }
+      .label { font-family: Inter, Arial, sans-serif; font-size: 13px; font-weight: 700; }
+      .small { font-family: Inter, Arial, sans-serif; font-size: 13px; fill: #cbd5e1; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+    </style>
+  </defs>
+  <rect width="1600" height="960" rx="28" fill="url(#bg)"/>
+  <rect x="32" y="32" width="1536" height="896" rx="20" fill="#0b1220" stroke="#334155"/>
+  <!-- Top bar -->
+  <rect x="32" y="32" width="1536" height="72" rx="20" fill="#111827"/>
+  <rect x="32" y="84" width="1536" height="20" fill="#111827"/>
+  <circle cx="72" cy="68" r="10" fill="#60a5fa"/>
+  <text x="92" y="74" class="text" font-size="22" font-weight="700">ChangeRadar</text>
+  <text x="260" y="74" class="muted" font-size="15">Workspace / Vendor Agreement / v2 → v5</text>
+  <rect x="1180" y="50" width="120" height="36" rx="10" fill="#1f2937" stroke="#334155"/>
+  <text x="1208" y="73" class="small">AI: Completed</text>
+  <rect x="1318" y="50" width="108" height="36" rx="10" fill="#052e1a" stroke="#166534"/>
+  <text x="1340" y="73" class="label" fill="#86efac">18/42 reviewed</text>
+  <rect x="1442" y="50" width="94" height="36" rx="10" fill="#1d4ed8"/>
+  <text x="1462" y="73" class="label" fill="#ffffff">Run AI</text>
+
+  <!-- Left panel: change list -->
+  <rect x="56" y="128" width="340" height="776" rx="16" fill="url(#panel)" stroke="#334155"/>
+  <text x="84" y="166" class="text" font-size="18" font-weight="700">Changes</text>
+  <text x="84" y="192" class="muted" font-size="13">42 total · filtered by Modified</text>
+  <rect x="84" y="214" width="92" height="30" rx="8" fill="#2a1f05" stroke="#92400e"/>
+  <text x="100" y="234" class="label" fill="#fcd34d">~ Modified</text>
+  <rect x="184" y="214" width="74" height="30" rx="8" fill="#1f2937" stroke="#334155"/>
+  <text x="200" y="234" class="label" fill="#cbd5e1">High</text>
+
+  <!-- selected row -->
+  <rect x="76" y="268" width="300" height="74" rx="12" fill="#172554" stroke="#3b82f6"/>
+  <text x="96" y="294" class="label" fill="#fcd34d">~ MODIFIED</text>
+  <text x="196" y="294" class="label" fill="#fca5a5">HIGH</text>
+  <text x="96" y="322" class="small">Payment terms changed from 30 to 45 days</text>
+
+  <rect x="76" y="352" width="300" height="64" rx="12" fill="#111827" stroke="#334155"/>
+  <text x="96" y="378" class="label" fill="#86efac">+ ADDED</text>
+  <text x="96" y="402" class="small">New confidentiality clause</text>
+
+  <rect x="76" y="426" width="300" height="64" rx="12" fill="#111827" stroke="#334155"/>
+  <text x="96" y="452" class="label" fill="#fca5a5">- REMOVED</text>
+  <text x="96" y="476" class="small">Automatic renewal section</text>
+
+  <rect x="76" y="500" width="300" height="64" rx="12" fill="#111827" stroke="#334155"/>
+  <text x="96" y="526" class="label" fill="#93c5fd"># STRUCTURAL</text>
+  <text x="96" y="550" class="small">Section 4 moved before Section 3</text>
+
+  <rect x="76" y="574" width="300" height="64" rx="12" fill="#111827" stroke="#334155"/>
+  <text x="96" y="600" class="label" fill="#fcd34d">~ MODIFIED</text>
+  <text x="96" y="624" class="small">Liability cap updated</text>
+
+  <!-- Center diff panel -->
+  <rect x="420" y="128" width="760" height="776" rx="16" fill="url(#panel)" stroke="#334155"/>
+  <text x="448" y="166" class="text" font-size="18" font-weight="700">Diff view</text>
+  <rect x="548" y="144" width="96" height="32" rx="8" fill="#1d4ed8"/>
+  <text x="564" y="165" class="label" fill="#ffffff">Side by side</text>
+  <rect x="652" y="144" width="72" height="32" rx="8" fill="#1f2937" stroke="#334155"/>
+  <text x="669" y="165" class="label" fill="#cbd5e1">Unified</text>
+
+  <text x="448" y="214" class="muted" font-size="13">Source (v2)</text>
+  <text x="820" y="214" class="muted" font-size="13">Target (v5)</text>
+  <line x1="800" y1="224" x2="800" y2="872" stroke="#334155"/>
+
+  <!-- diff rows -->
+  <rect x="444" y="236" width="712" height="88" rx="10" fill="#111827" stroke="#334155"/>
+  <text x="468" y="266" class="mono" fill="#fca5a5">Payment is due within 30 days of invoice.</text>
+  <text x="820" y="266" class="mono" fill="#86efac">Payment is due within 45 days of invoice.</text>
+  <text x="468" y="300" class="small" fill="#9ca3af">Section 5.2 · Page 3</text>
+
+  <rect x="444" y="336" width="712" height="88" rx="10" fill="#111827" stroke="#334155"/>
+  <text x="468" y="366" class="mono" fill="#9ca3af">No matching source text.</text>
+  <text x="820" y="366" class="mono" fill="#86efac">+ Confidential information must be protected.</text>
+  <text x="820" y="400" class="small" fill="#9ca3af">Section 8.1 · Added</text>
+
+  <rect x="444" y="436" width="712" height="88" rx="10" fill="#111827" stroke="#334155"/>
+  <text x="468" y="466" class="mono" fill="#fca5a5">- This agreement renews automatically.</text>
+  <text x="820" y="466" class="mono" fill="#9ca3af">Removed in target version.</text>
+  <text x="468" y="500" class="small" fill="#9ca3af">Section 9.4 · Removed</text>
+
+  <rect x="444" y="536" width="712" height="120" rx="10" fill="#0f172a" stroke="#334155"/>
+  <text x="468" y="568" class="muted" font-size="13">Evidence</text>
+  <text x="468" y="596" class="small">Deterministic change extracted from version content blocks.</text>
+  <text x="468" y="624" class="small">"Show in document" jumps to the exact source/target block.</text>
+
+  <!-- Right panel: AI/review -->
+  <rect x="1204" y="128" width="340" height="776" rx="16" fill="url(#panel)" stroke="#334155"/>
+  <text x="1232" y="166" class="text" font-size="18" font-weight="700">AI &amp; Review</text>
+  <rect x="1232" y="190" width="284" height="126" rx="12" fill="#111827" stroke="#334155"/>
+  <text x="1252" y="220" class="label" fill="#93c5fd">AI SUMMARY</text>
+  <text x="1252" y="248" class="small">Payment timing and liability exposure changed.</text>
+  <text x="1252" y="272" class="small">Review the modified terms before approval.</text>
+  <text x="1252" y="300" class="muted" font-size="12">AI analysis is assistive, not guaranteed fact.</text>
+
+  <rect x="1232" y="334" width="284" height="150" rx="12" fill="#111827" stroke="#334155"/>
+  <text x="1252" y="364" class="label" fill="#fcd34d">POTENTIAL IMPACT</text>
+  <text x="1252" y="392" class="small">Longer payment window may affect cash flow.</text>
+  <text x="1252" y="420" class="small">Severity: High · Confidence: 82%</text>
+  <rect x="1252" y="438" width="96" height="28" rx="8" fill="#2a1608" stroke="#9a3412"/>
+  <text x="1268" y="457" class="label" fill="#fdba74">Needs review</text>
+
+  <rect x="1232" y="504" width="284" height="190" rx="12" fill="#111827" stroke="#334155"/>
+  <text x="1252" y="534" class="label" fill="#e5e7eb">REVIEW</text>
+  <text x="1252" y="562" class="small">Status: Needs attention</text>
+  <text x="1252" y="586" class="small">Reviewer: Alex Morgan</text>
+  <text x="1252" y="610" class="small">Note: Confirm with finance before signing.</text>
+  <rect x="1252" y="634" width="76" height="34" rx="9" fill="#052e1a" stroke="#166534"/>
+  <text x="1266" y="656" class="label" fill="#86efac">Reviewed</text>
+  <rect x="1336" y="634" width="72" height="34" rx="9" fill="#2a1608" stroke="#9a3412"/>
+  <text x="1351" y="656" class="label" fill="#fdba74">Flag</text>
+  <rect x="1416" y="634" width="72" height="34" rx="9" fill="#1f2937" stroke="#334155"/>
+  <text x="1433" y="656" class="label" fill="#cbd5e1">Ignore</text>
+
+  <text x="1252" y="860" class="muted" font-size="12">Illustrative UI preview (sanitized demo data)</text>
+</svg>

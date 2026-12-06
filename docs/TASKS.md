@@ -274,8 +274,8 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ### Phase 10 — Landing Page and Beta Release
 
-- [ ] Landing page (§9.10) with screenshot/GIF and "Try demo".
-- [ ] Metadata, favicon, Open Graph image.
+- [x] Landing page (§9.10) with comparison-viewer visual proof asset and "Try demo" (reuses env-gated `DemoButton`; sign-up/sign-in CTAs always available).
+- [x] Metadata, favicon, Open Graph image.
 - [ ] Verify production environment variables.
 - [ ] Verify backend production integration.
 - [ ] Verify cookie, refresh and CSRF behaviour in production: still signed in after the 15-minute access token expires; CSRF bootstrap works on the first visit.
@@ -284,9 +284,11 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 - [ ] Verify error monitoring and privacy settings.
 - [ ] Verify responsive behaviour on supported devices.
 - [ ] Staging validation, then production deployment.
-- [ ] Document known limitations (link to Part 2).
-- [ ] README: screenshots, live link, stack, architecture summary.
+- [x] Document known limitations (link to Part 2).
+- [x] README: screenshots/visual proof, live-link placeholder, stack, architecture summary, setup/env/scripts.
 - [ ] 60–90 second demo video/GIF.
+
+**Notes (2026-12-07, local):** W0–W3/W6 code+docs implemented locally; local quality gates passed (`npm run lint`, `npm run typecheck`, `npm run test` 24 files/102 tests, `npm run build`). W4–W5 staging/production/operator checks remain pending and are tracked in `docs/VERIFICATION_LOG.md` (no secrets logged). Real screenshot/GIF and live URL should replace placeholders after staging/production demo capture.
 
 **Acceptance criteria:** a visitor goes from landing page to a reviewed comparison in under 2 minutes; release documented.
 
@@ -360,6 +362,6 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ---
 
-**Current phase:** Phase 10 - next (Phase 9 quality/accessibility/performance complete)
-**Overall status:** In development (M3 in progress: Phases 0-9 complete; Phase 10 pending)
+**Current phase:** Phase 10 - in progress (local W0-W3/W6 complete; W4-W5 staging/production verification pending)
+**Overall status:** In development (M3 in progress: Phases 0-9 complete; Phase 10 local implementation done, release verification pending)
 
