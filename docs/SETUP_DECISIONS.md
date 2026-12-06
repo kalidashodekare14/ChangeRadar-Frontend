@@ -228,3 +228,42 @@ Checked with `Origin: http://localhost:3000` using `curl` (representative):
 - Implement token CSS vars in Phase 1 from A2 table and then update A2 “Approved tokens (final)” to the implemented values.
 - Perform V0.5 invalid-login CSRF+POST check during Phase 2 integration hardening (document results here).
 - If any future live call differs from `docs/api-contract.md`, record it here and reconcile contract first.
+
+## Phase 2 — API Integration Foundation (implemented)
+
+### A6. API integration patterns (Phase 2)
+
+**Central layer (only API entry point):**
+- `src/lib/api/baseApi.ts` — RTK Query `createApi` (`reducerPath: "api"`, `baseUrl: "/api/v1"`, `credentials: "include"`). Feature endpoints extend via `injectEndpoints` only.
+- `src/lib/api/types.ts` — API envelope/error/pagination types (`ApiSuccessResponse`, `ApiPaginatedResponse`, `ApiErrorResponse`/`ApiError`, `ValidationFieldError`).
+- `src/lib/api/errors.ts` — `errorCode -> message` map + `toApiError` normalization + `getValidationFieldErrors`.
+- `src/lib/api/csrf.ts` — reads `cr_csrf` cookie; `ensureCsrfToken()` (bootstrap when missing) and `forceBootstrapCsrfToken()` (after `CSRF_INVALID`), both single-flight/shared promise. Bootstrap uses plain `fetch('/api/v1/auth/csrf')` (no RTK circular dep).
+- `src/lib/api/auth-events.ts` — auth-failure event/callback (`setOnAuthFailure`) + safe `next` path helper. Wired once in `src/app/providers.tsx` (`AuthFailureBridge`) to `router.replace('/login?next=...')`; avoids navigation inside non-React base code.
+- `src/lib/api/tags.ts` — cache tag constants (`Me`, `Session`, `Workspace`, `Member`, `Invitation`, `Document`, `Version`, `Comparison`, `Change`, `AiAnalysis`, `Dashboard`, `Processing`).
+- `src/lib/api/endpoints/auth.ts` — example endpoint-injection pattern (Phase 3 will extend; no auth UI in Phase 2).
+
+**CSRF / refresh behavior (matches contract §7.1/§7.2):**
+- Non-GET/HEAD/OPTIONS API requests attach `X-CSRF-Token` from `cr_csrf`. Missing cookie => one shared `GET /auth/csrf` bootstrap before request.
+- `403 CSRF_INVALID` => force fresh bootstrap + retry once (no loop). Bootstrap request itself is not retried by the CSRF-invalid branch.
+- `401 TOKEN_EXPIRED` (non-refresh request) => single shared refresh mutex (`POST /auth/refresh`, CSRF-protected) + retry original request once. Concurrent 401s share one refresh.
+- Refresh failure / `INVALID_REFRESH_TOKEN` / `SESSION_REVOKED` / refresh-endpoint 401 / `UNAUTHENTICATED` => reset RTK Query API state and emit auth-failure redirect (`/login?next=<safe relative path>`; no next for auth/invite routes).
+- Absolute non-API URLs (e.g. storage presigned uploads) bypass API CSRF/credentials handling (`credentials: "omit"`, no CSRF header). Storage uploads remain outside RTK Query for progress/cancel.
+
+**Polling:**
+- `src/hooks/usePolling.ts` — shared hook: 2s interval, backs off to 5s after 30s elapsed, pauses on hidden tab (`visibilitychange`), resumes on visible, stops on terminal status (`COMPLETED`/`FAILED` by default), optional `onTerminal` + aria-live announcement. No per-feature polling loops.
+
+**Mock vs live mode:**
+- `NEXT_PUBLIC_API_MOCKING=true|false` (default false). Tests always use MSW (`src/test/msw/server.ts`, `onUnhandledRequest: 'error'`).
+- Live mode: keep Next rewrite `/api/:path* -> BACKEND_URL` (`BACKEND_URL=https://changeradar-backend.onrender.com` for Render). Do not call backend cross-origin directly from browser.
+- Contract mismatch rule: capture sanitized request/response, update `docs/api-contract.md` first if backend is correct/intended, then update types/MSW/tests.
+
+### V2 — Phase 2 live verification (Render) (2026-12-06)
+
+Target: `https://changeradar-backend.onrender.com` (HTTPS). No tokens/cookies logged; no persistent test users created.
+
+- **V2.1 `GET /api/v1/auth/csrf`** — **PASS** (HTTP 200). Envelope: `{success:true,data:{csrfToken:"<redacted>"},correlationId:"..."}`. `Set-Cookie`: `cr_csrf=<redacted>; Max-Age=2592000; Path=/; Expires=Tue, 05 Jan 2027 ... GMT; Secure; SameSite=Lax` (not HttpOnly). Matches contract.
+- **V2.2 POST mutating without CSRF header** (`POST /api/v1/auth/login`, no `X-CSRF-Token`) — **PASS** (HTTP 403). Error envelope: `CSRF_INVALID`, message "csrf invalid", includes `correlationId`, `timestamp`, `path`.
+- **V2.3 Invalid login with valid CSRF** (`POST /api/v1/auth/login` wrong creds + valid `cr_csrf` cookie/header) — **PASS** (HTTP 401). Error envelope: `INVALID_CREDENTIALS`.
+- **V2.4 `GET /api/v1/auth/me` without session** — **PASS** (HTTP 401). Error envelope: `UNAUTHENTICATED`.
+
+**Assessment:** Live backend CSRF/auth error behavior matches the contract shapes used by Phase 2 baseApi (envelope fields, errorCode/status, cookie attributes). No contract discrepancies observed. Cold-start latency was tolerated by 60s request timeout during verification.

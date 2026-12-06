@@ -98,20 +98,20 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 **Goal:** One consistent communication layer. (§7)
 
-- [ ] Central RTK Query `baseApi` with environment-based configuration.
-- [ ] Cookie credentials and CSRF handling (§7.1): header on **every** non-GET request incl. login, register, refresh and demo; `GET /auth/csrf` bootstrap when the cookie is missing (one shared promise); one retry on `CSRF_INVALID`; never sent to the storage origin.
-- [ ] Endpoint injection conventions.
-- [ ] Common response, pagination and error types.
-- [ ] Centralized error handling and `errorCode → message` map.
-- [ ] Validation error mapping to forms.
-- [ ] Unauthorized / forbidden handling.
-- [ ] Expired-session handling: single refresh + retry (§7.2).
-- [ ] Request cancellation where appropriate.
-- [ ] Cache tags and invalidation conventions (§7.4).
-- [ ] `usePolling` hook (§7.5).
-- [ ] MSW setup (tests + optional dev mocking).
-- [ ] Document API integration patterns.
-- [ ] Tests: error mapping, CSRF header, CSRF bootstrap when the cookie is missing, one retry on `CSRF_INVALID`, refresh-and-retry, redirect on failed refresh.
+- [x] Central RTK Query `baseApi` with environment-based configuration (`/api/v1`, `credentials: 'include'`, envelope unwrap).
+- [x] Cookie credentials and CSRF handling (§7.1): header on **every** non-GET request incl. login, register, refresh and demo; `GET /auth/csrf` bootstrap when the cookie is missing (one shared promise); one retry on `CSRF_INVALID`; never sent to the storage origin.
+- [x] Endpoint injection conventions (`baseApi.injectEndpoints` from `src/features/*/api.ts` or `src/lib/api/endpoints/*`; example `src/lib/api/endpoints/auth.ts`).
+- [x] Common response, pagination and error types (`src/lib/api/types.ts`).
+- [x] Centralized error handling and `errorCode → message` map (`src/lib/api/errors.ts`).
+- [x] Validation error mapping to forms (`getValidationFieldErrors` / `ApiError.fieldErrors`).
+- [x] Unauthorized / forbidden handling (normalized `ApiError`; `UNAUTHENTICATED` redirects via auth-failure bridge; `TOKEN_EXPIRED` refresh path).
+- [x] Expired-session handling: single refresh + retry (§7.2) with shared mutex; reset API state + redirect on refresh failure.
+- [x] Request cancellation where appropriate (RTK Query hook auto-abort on unmount; external storage requests bypass API base/CSRF; manual abort reserved for non-RTK upload flows).
+- [x] Cache tags and invalidation conventions (§7.4) (`src/lib/api/tags.ts`).
+- [x] `usePolling` hook (§7.5) (`src/hooks/usePolling.ts`: 2s, backoff to 5s after 30s, paused when tab hidden, stops on terminal status, announces).
+- [x] MSW setup (tests + optional dev mocking) (`src/test/msw/*`, Vitest setup; `NEXT_PUBLIC_API_MOCKING` remains the mode flag).
+- [x] Document API integration patterns (`docs/SETUP_DECISIONS.md` §A6, this phase notes).
+- [x] Tests: error mapping, CSRF header, CSRF bootstrap when the cookie is missing, one retry on `CSRF_INVALID`, refresh-and-retry, redirect on failed refresh (Vitest + RTL + MSW).
 
 **Acceptance criteria:** all requests use the central API layer; credentials handled securely; consistent errors; server state not duplicated in Redux.
 
@@ -361,5 +361,5 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ---
 
-**Current phase:** Phase 0 — ready to start
-**Overall status:** Ready for development
+**Current phase:** Phase 3 — next (Phase 2 API integration foundation complete)
+**Overall status:** In development (M0 in progress: Phase 0/1 complete, Phase 2 complete)
