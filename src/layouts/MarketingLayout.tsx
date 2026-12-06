@@ -8,7 +8,7 @@ export function MarketingLayout({ children }: { children: React.ReactNode }) {
           <span className="text-sm font-semibold">ChangeRadar</span>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8">{children}</main>
     </div>
   );
 }

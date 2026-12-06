@@ -1,0 +1,347 @@
+import type { Page, Route } from "@playwright/test";
+
+type Role = "OWNER" | "ADMIN" | "MEMBER" | "VIEWER";
+type ChangeType = "ADDED" | "REMOVED" | "MODIFIED" | "STRUCTURAL";
+
+type MockUser = { id: string; name: string; email: string; isActive: boolean; createdAt: string; updatedAt: string };
+type Workspace = { id: string; name: string; myRole: Role; permissions: string[]; aiEnabled: boolean; createdAt: string; updatedAt: string };
+
+const NOW = "2026-12-06T12:00:00.000Z";
+
+function permissionsFor(role: Role): string[] {
+  const common = ["workspace:read", "document:read", "comparison:read", "review:read", "ai:read"];
+  if (role === "VIEWER") return common;
+  if (role === "MEMBER") return [...common, "document:create", "document:update", "document:delete:own", "version:upload", "comparison:create", "review:update"];
+  if (role === "ADMIN") return [...common, "document:create", "document:update", "document:delete", "version:upload", "comparison:create", "review:update", "workspace:update", "member:read", "member:invite", "member:role:update", "member:remove"];
+  return [...common, "document:create", "document:update", "document:delete", "version:upload", "comparison:create", "review:update", "workspace:update", "workspace:delete", "member:read", "member:invite", "member:role:update", "member:remove", "workspace:transfer"];
+}
+
+function ok<T>(data: T, meta?: unknown) {
+  return { success: true, data, correlationId: "e2e-corr", ...(meta ? { meta } : {}) };
+}
+function err(statusCode: number, errorCode: string, message: string, details?: unknown) {
+  return {
+    success: false,
+    statusCode,
+    errorCode,
+    message,
+    ...(details ? { details } : {}),
+    correlationId: "e2e-corr",
+    timestamp: NOW,
+    path: "/api/v1/mock",
+  };
+}
+
+function json(route: Route, status: number, body: unknown) {
+  return route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+}
+
+function makeChanges(total: number) {
+  const types: ChangeType[] = ["MODIFIED", "ADDED", "REMOVED", "STRUCTURAL"];
+  return Array.from({ length: total }, (_, i) => {
+    const n = i + 1;
+    const changeType = types[i % types.length];
+    return {
+      id: `chg_${n}`,
+      comparisonId: "cmp_1",
+      changeType,
+      category: changeType === "STRUCTURAL" ? "STRUCTURAL" : "CONTENT",
+      summary: `Change ${n} summary`,
+      oldLocation: { blockId: `old_${n}`, pageNumber: Math.floor(i / 10) + 1, sectionPath: ["Doc", "Section"] },
+      newLocation: { blockId: `new_${n}`, pageNumber: Math.floor(i / 10) + 1, sectionPath: ["Doc", "Section"] },
+      oldContent: changeType === "ADDED" ? null : `Old content ${n}`,
+      newContent: changeType === "REMOVED" ? null : `New content ${n}`,
+      diffPreview: { before: `Old ${n}`, after: `New ${n}`, markers: [] },
+      confidence: 0.9,
+      sortOrder: n,
+      isReviewed: false,
+      reviewStatus: "UNREVIEWED",
+      reviewNote: null,
+      reviewedBy: null,
+      reviewedAt: null,
+      aiInsight: n <= 3 ? { id: `ins_${n}`, changeId: `chg_${n}`, analysisId: "ai_1", type: "EXPLANATION", title: `Insight ${n}`, content: `Potential impact for change ${n}.`, severity: n === 1 ? "HIGH" : "MEDIUM", confidence: 0.82, isUncertain: n === 3, evidence: { changeId: `chg_${n}` }, model: "fake", promptVersion: "v1", createdAt: NOW } : null,
+    };
+  });
+}
+
+export type MockApiOptions = {
+  authenticated?: boolean;
+  user?: Partial<MockUser>;
+  role?: Role;
+  comparisonStatus?: "PROCESSING" | "COMPLETED" | "FAILED";
+  comparisonChangesTotal?: number;
+  aiEnabled?: boolean;
+  aiRunState?: "IDLE" | "PROCESSING" | "COMPLETED" | "FAILED";
+  inviteStatus?: "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED";
+  inviteEmailMatches?: boolean;
+  demoEnabled?: boolean;
+};
+
+export async function installMockApi(page: Page, options: MockApiOptions = {}) {
+  const state = {
+    authed: options.authenticated ?? false,
+    csrfIssued: false,
+    role: options.role ?? ("OWNER" as Role),
+    comparisonStatus: options.comparisonStatus ?? ("COMPLETED" as "PROCESSING" | "COMPLETED" | "FAILED"),
+    comparisonChangesTotal: options.comparisonChangesTotal ?? 12,
+    aiEnabled: options.aiEnabled ?? true,
+    aiRunState: options.aiRunState ?? ("COMPLETED" as "IDLE" | "PROCESSING" | "COMPLETED" | "FAILED"),
+    inviteStatus: options.inviteStatus ?? ("PENDING" as "PENDING" | "ACCEPTED" | "EXPIRED" | "REVOKED"),
+    inviteEmailMatches: options.inviteEmailMatches ?? true,
+    demoEnabled: options.demoEnabled ?? true,
+    members: [
+      { userId: "u_owner", name: "Owner User", email: "owner@example.com", role: "OWNER" as Role, joinedAt: NOW },
+      { userId: "u_viewer", name: "Viewer User", email: "viewer@example.com", role: "VIEWER" as Role, joinedAt: NOW },
+    ] as Array<{ userId: string; name: string; email: string; role: Role; joinedAt: string }>,
+    invitations: [
+      { id: "inv_1", workspaceId: "ws_1", email: "invitee@example.com", role: "MEMBER", status: "PENDING" as string, expiresAt: "2026-12-20T12:00:00.000Z", invitedBy: "u_owner", createdAt: NOW, revokedAt: null as string | null, acceptedAt: null as string | null, inviteUrl: undefined as string | undefined },
+    ] as Array<any>,
+    documents: [
+      { id: "doc_1", workspaceId: "ws_1", title: "Master Service Agreement", status: "ACTIVE", createdBy: "u_owner", createdAt: NOW, updatedAt: NOW, latestVersion: { id: "ver_2", versionNumber: 2 } as { id: string; versionNumber: number } | null },
+    ],
+    versionsByDoc: {
+      doc_1: [
+        { id: "ver_2", documentId: "doc_1", versionNumber: 2, fileName: "msa-v2.pdf", mimeType: "application/pdf", sizeBytes: 1200, status: "READY", uploadedBy: "u_owner", createdAt: NOW },
+        { id: "ver_1", documentId: "doc_1", versionNumber: 1, fileName: "msa-v1.pdf", mimeType: "application/pdf", sizeBytes: 1100, status: "READY", uploadedBy: "u_owner", createdAt: NOW },
+      ],
+    } as Record<string, Array<any>>,
+    comparisons: [
+      { id: "cmp_1", workspaceId: "ws_1", documentId: "doc_1", fromVersionId: "ver_1", toVersionId: "ver_2", status: (options.comparisonStatus ?? "COMPLETED") as string, createdBy: "u_owner", createdAt: NOW, completedAt: NOW as string | null, summary: { total: options.comparisonChangesTotal ?? 12, byType: { MODIFIED: Math.ceil((options.comparisonChangesTotal ?? 12) / 2), ADDED: 2, REMOVED: 1, STRUCTURAL: 1 }, byReview: { UNREVIEWED: (options.comparisonChangesTotal ?? 12), REVIEWED: 0, NEEDS_ATTENTION: 0, IGNORED: 0 } as Record<string, number> } as any },
+    ],
+    changes: makeChanges(options.comparisonChangesTotal ?? 12) as Array<any>,
+    aiAnalysis: {
+      id: "ai_1",
+      comparisonId: "cmp_1",
+      status: (options.aiRunState ?? "COMPLETED") as string,
+      provider: "fake",
+      model: "fake-model",
+      promptVersion: "v1",
+      coverage: { analyzedChanges: 3, totalChanges: options.comparisonChangesTotal ?? 12 },
+      summary: "AI summary: key contractual terms changed.",
+      errorMessage: null as string | null,
+      createdAt: NOW,
+      completedAt: NOW as string | null,
+    },
+  };
+
+  const user: MockUser = {
+    id: "u_owner",
+    name: "Owner User",
+    email: "owner@example.com",
+    isActive: true,
+    createdAt: NOW,
+    updatedAt: NOW,
+    ...options.user,
+  };
+  if (state.role === "VIEWER") {
+    user.id = "u_viewer";
+    user.name = "Viewer User";
+    user.email = "viewer@example.com";
+  }
+
+  const workspace = (): Workspace => ({
+    id: "ws_1",
+    name: "Acme Workspace",
+    myRole: state.role,
+    permissions: permissionsFor(state.role),
+    aiEnabled: state.aiEnabled,
+    createdAt: NOW,
+    updatedAt: NOW,
+  });
+
+  await page.route("**/api/v1/**", async (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    const path = url.pathname.replace(/^\/api\/v1/, "");
+    const method = req.method().toUpperCase();
+
+    // Auth / CSRF
+    if (path === "/auth/csrf" && method === "GET") {
+      state.csrfIssued = true;
+      return json(route, 200, ok({ csrfToken: "e2e-csrf-token" }));
+    }
+    if (path === "/auth/me" && method === "GET") {
+      if (!state.authed) return json(route, 401, err(401, "UNAUTHENTICATED", "Authentication required."));
+      return json(route, 200, ok({ ...user, id: state.role === "VIEWER" ? "u_viewer" : user.id, email: state.role === "VIEWER" ? "viewer@example.com" : user.email, name: state.role === "VIEWER" ? "Viewer User" : user.name }));
+    }
+    if (path === "/auth/login" && method === "POST") {
+      state.authed = true;
+      return json(route, 200, ok({ user: { ...user, id: "u_owner", email: "owner@example.com", name: "Owner User" } }));
+    }
+    if (path === "/auth/register" && method === "POST") {
+      state.authed = true;
+      const body = req.postDataJSON() as any;
+      return json(route, 201, ok({ user: { ...user, name: body?.name || user.name, email: body?.email || user.email } }));
+    }
+    if (path === "/auth/logout" && method === "POST") {
+      state.authed = false;
+      return json(route, 200, ok({ message: "Logged out" }));
+    }
+    if (path === "/auth/refresh" && method === "POST") {
+      if (!state.authed) return json(route, 401, err(401, "UNAUTHENTICATED", "Authentication required."));
+      return json(route, 200, ok({ refreshed: true }));
+    }
+    if (path === "/auth/demo" && method === "POST") {
+      if (!state.demoEnabled) return json(route, 404, err(404, "NOT_FOUND", "Not found."));
+      state.authed = true;
+      state.role = "OWNER";
+      return json(route, 200, ok({ workspaceId: "ws_1", comparisonId: "cmp_1" }));
+    }
+
+    // Workspaces
+    if (path === "/workspaces" && method === "GET") {
+      if (!state.authed) return json(route, 401, err(401, "UNAUTHENTICATED", "Authentication required."));
+      return json(route, 200, ok([workspace()]));
+    }
+    if (path === "/workspaces" && method === "POST") {
+      if (!state.authed) return json(route, 401, err(401, "UNAUTHENTICATED", "Authentication required."));
+      return json(route, 201, ok(workspace()));
+    }
+    if (path === "/workspaces/ws_1" && method === "GET") {
+      if (!state.authed) return json(route, 401, err(401, "UNAUTHENTICATED", "Authentication required."));
+      return json(route, 200, ok(workspace()));
+    }
+    if (path === "/workspaces/ws_1" && method === "PATCH") {
+      if (!state.authed) return json(route, 401, err(401, "UNAUTHENTICATED", "Authentication required."));
+      const body = req.postDataJSON() as any;
+      if (typeof body?.aiEnabled === "boolean") state.aiEnabled = body.aiEnabled;
+      return json(route, 200, ok(workspace()));
+    }
+
+    // Members
+    if (path === "/workspaces/ws_1/members" && method === "GET") {
+      return json(route, 200, ok({ items: state.members, meta: { page: 1, limit: 20, total: state.members.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+    }
+
+    // Invitations
+    if (path === "/workspaces/ws_1/invitations" && method === "GET") {
+      return json(route, 200, ok({ items: state.invitations, meta: { page: 1, limit: 20, total: state.invitations.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+    }
+    if (path === "/workspaces/ws_1/invitations" && method === "POST") {
+      const body = req.postDataJSON() as any;
+      const inv = { id: "inv_2", workspaceId: "ws_1", email: body?.email || "invitee@example.com", role: body?.role || "MEMBER", status: "PENDING", expiresAt: "2026-12-20T12:00:00.000Z", invitedBy: "u_owner", createdAt: NOW, revokedAt: null, acceptedAt: null, inviteUrl: "http://localhost:3100/invite/tok_123" };
+      state.invitations = [inv, ...state.invitations];
+      return json(route, 201, ok(inv));
+    }
+    if (path === "/workspaces/ws_1/invitations/inv_1/revoke" && method === "POST") {
+      state.invitations = state.invitations.map((i) => (i.id === "inv_1" ? { ...i, status: "REVOKED", revokedAt: NOW } : i));
+      return json(route, 200, ok(state.invitations.find((i) => i.id === "inv_1")));
+    }
+    if (path === "/invitations/tok_123/preview" && method === "GET") {
+      return json(route, 200, ok({ workspaceName: "Acme Workspace", role: "MEMBER", status: state.inviteStatus, emailMatches: state.inviteEmailMatches, expiresAt: "2026-12-20T12:00:00.000Z" }));
+    }
+    if (path === "/invitations/tok_123/accept" && method === "POST") {
+      if (!state.authed) return json(route, 401, err(401, "UNAUTHENTICATED", "Authentication required."));
+      if (state.inviteStatus !== "PENDING") return json(route, 409, err(409, "INVITATION_NOT_PENDING", "Invitation is not pending."));
+      if (!state.inviteEmailMatches) return json(route, 403, err(403, "INVITATION_EMAIL_MISMATCH", "Email mismatch."));
+      state.inviteStatus = "ACCEPTED";
+      return json(route, 200, ok({ workspaceId: "ws_1", role: "MEMBER" }));
+    }
+
+    // Documents
+    if (path === "/workspaces/ws_1/documents" && method === "GET") {
+      const items = state.documents;
+      return json(route, 200, ok({ items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+    }
+    if (path === "/workspaces/ws_1/documents" && method === "POST") {
+      const body = req.postDataJSON() as any;
+      const doc = { id: "doc_new", workspaceId: "ws_1", title: body?.title || "New Doc", status: "ACTIVE", createdBy: "u_owner", createdAt: NOW, updatedAt: NOW, latestVersion: null };
+      state.documents = [doc, ...state.documents];
+      state.versionsByDoc["doc_new"] = [];
+      return json(route, 201, ok(doc));
+    }
+    if (path === "/workspaces/ws_1/documents/doc_1" && method === "GET") {
+      return json(route, 200, ok(state.documents[0]));
+    }
+    if (path === "/workspaces/ws_1/documents/doc_1/versions" && method === "GET") {
+      const items = state.versionsByDoc["doc_1"] || [];
+      return json(route, 200, ok({ items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+    }
+    if (/^\/workspaces\/ws_1\/documents\/doc_1\/versions\/ver_1\/content$/.test(path) && method === "GET") {
+      return json(route, 200, ok({ versionId: "ver_1", blocks: [{ id: "old_1", type: "paragraph", text: "Old content 1", pageNumber: 1, sectionPath: ["Doc"] }] }));
+    }
+    if (/^\/workspaces\/ws_1\/documents\/doc_1\/versions\/ver_2\/content$/.test(path) && method === "GET") {
+      return json(route, 200, ok({ versionId: "ver_2", blocks: [{ id: "new_1", type: "paragraph", text: "New content 1", pageNumber: 1, sectionPath: ["Doc"] }] }));
+    }
+
+    // Comparisons
+    if (path === "/workspaces/ws_1/comparisons" && method === "GET") {
+      const docId = url.searchParams.get("documentId");
+      const items = state.comparisons.filter((c) => !docId || c.documentId === docId);
+      return json(route, 200, ok({ items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+    }
+    if (path === "/workspaces/ws_1/comparisons" && method === "POST") {
+      const created = { ...state.comparisons[0], id: "cmp_1", status: state.comparisonStatus, summary: { ...state.comparisons[0].summary, total: state.comparisonChangesTotal } };
+      return json(route, 201, ok(created));
+    }
+    const comparisonGet = path.match(/^\/workspaces\/ws_1\/comparisons\/(cmp_[^/]+)$/);
+    if (comparisonGet && method === "GET") {
+      return json(route, 200, ok({ ...state.comparisons[0], id: comparisonGet[1], status: state.comparisonStatus, summary: { ...state.comparisons[0].summary, total: state.comparisonChangesTotal } }));
+    }
+
+    // Changes (paged)
+    const changesListMatch = path.match(/^\/workspaces\/ws_1\/comparisons\/(cmp_[^/]+)\/changes$/);
+    if (changesListMatch && method === "GET") {
+      const pageNum = Number(url.searchParams.get("page") || "1");
+      const limit = Number(url.searchParams.get("limit") || "50");
+      const changeType = url.searchParams.get("changeType");
+      const reviewStatus = url.searchParams.get("reviewStatus");
+      let items = [...state.changes];
+      if (changeType) items = items.filter((c) => c.changeType === changeType);
+      if (reviewStatus) items = items.filter((c) => c.reviewStatus === reviewStatus);
+      const total = items.length;
+      const start = (pageNum - 1) * limit;
+      const paged = items.slice(start, start + limit);
+      return json(route, 200, ok({
+        items: paged,
+        meta: { page: pageNum, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasNextPage: start + limit < total, hasPreviousPage: pageNum > 1 },
+        filters: { changeType: changeType || null, reviewStatus: reviewStatus || null },
+      }));
+    }
+    // Change detail
+    const changeMatch = path.match(/^\/workspaces\/ws_1\/comparisons\/(cmp_[^/]+)\/changes\/(chg_\d+)$/);
+    if (changeMatch && method === "GET") {
+      const change = state.changes.find((c) => c.id === changeMatch[2]);
+      if (!change) return json(route, 404, err(404, "NOT_FOUND", "Not found."));
+      const changeType = url.searchParams.get("changeType");
+      const reviewStatus = url.searchParams.get("reviewStatus");
+      let filtered = [...state.changes];
+      if (changeType) filtered = filtered.filter((c) => c.changeType === changeType);
+      if (reviewStatus) filtered = filtered.filter((c) => c.reviewStatus === reviewStatus);
+      const indexInFilter = filtered.findIndex((c) => c.id === change.id);
+      return json(route, 200, ok({ ...change, indexInFilter }));
+    }
+    // Review update
+    if (changeMatch && method === "PATCH") {
+      const body = req.postDataJSON() as any;
+      state.changes = state.changes.map((c) => c.id === changeMatch[2] ? { ...c, reviewStatus: body?.reviewStatus || c.reviewStatus, reviewNote: body?.reviewNote ?? c.reviewNote, isReviewed: body?.reviewStatus && body.reviewStatus !== "UNREVIEWED", reviewedBy: "u_owner", reviewedAt: NOW } : c);
+      const change = state.changes.find((c) => c.id === changeMatch[2]);
+      const counts = { UNREVIEWED: 0, REVIEWED: 0, NEEDS_ATTENTION: 0, IGNORED: 0 } as Record<string, number>;
+      for (const c of state.changes) counts[c.reviewStatus] = (counts[c.reviewStatus] || 0) + 1;
+      state.comparisons[0].summary.byReview = counts as any;
+      return json(route, 200, ok(change));
+    }
+
+    // AI
+    const aiMatch = path.match(/^\/workspaces\/ws_1\/comparisons\/(cmp_[^/]+)\/ai-analyses$/);
+    if (aiMatch && method === "GET") {
+      if (state.aiRunState === "IDLE") return json(route, 200, ok([]));
+      return json(route, 200, ok([{ ...state.aiAnalysis, status: state.aiRunState, comparisonId: aiMatch[1] }]));
+    }
+    if (aiMatch && method === "POST") {
+      state.aiRunState = "COMPLETED";
+      return json(route, 201, ok({ ...state.aiAnalysis, status: "COMPLETED", comparisonId: aiMatch[1] }));
+    }
+
+    // Dashboard
+    if (path === "/workspaces/ws_1/dashboard" && method === "GET") {
+      return json(route, 200, ok({ counts: { documents: state.documents.length, versions: 2, comparisons: state.comparisons.length, pendingReviews: state.changes.filter((c) => c.reviewStatus === "UNREVIEWED").length } }));
+    }
+    if (path === "/workspaces/ws_1/processing" && method === "GET") {
+      return json(route, 200, ok([]));
+    }
+
+    // Fallback
+    return json(route, 404, err(404, "NOT_FOUND", `No mock for ${method} ${path}`));
+  });
+}

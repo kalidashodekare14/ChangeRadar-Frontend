@@ -95,7 +95,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
               <LoadingSkeleton className="h-9 w-full" />
             </div>
           </aside>
-          <main className="flex-1 p-4 md:p-6">
+          <main id="main-content" tabIndex={-1} className="flex-1 p-4 md:p-6">
             <LoadingSkeleton className="h-8 w-56" />
             <LoadingSkeleton className="mt-4 h-4 w-80" />
             <LoadingSkeleton className="mt-6 h-40 w-full" />
@@ -109,7 +109,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
     const notFound = isApiError(error) && (error.errorCode === "WORKSPACE_NOT_FOUND" || error.statusCode === 404);
     return (
       <div className="min-h-screen bg-background text-foreground">
-        <main className="mx-auto max-w-3xl px-4 py-16">
+        <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl px-4 py-16">
           <ErrorState
             title={notFound ? "Workspace not found" : "Could not load workspace"}
             description={
@@ -193,7 +193,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
               </div>
             </div>
           </header>
-          <main className="flex-1 p-4 md:p-6">{children}</main>
+          <main id="main-content" tabIndex={-1} className="flex-1 p-4 md:p-6">{children}</main>
         </div>
       </div>
     </div>

@@ -12,5 +12,6 @@ export default defineConfig({
     setupFiles: ["./src/test/setup.ts"],
     clearMocks: true,
     restoreMocks: true,
+    exclude: ["**/node_modules/**", "**/.next/**", "e2e/**", "playwright-report/**", "test-results/**"],
   },
 });

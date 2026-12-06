@@ -52,8 +52,8 @@ export function useSparseChanges(args: {
         if (typeof res.meta.total === "number") setLoadedTotal(res.meta.total);
       } catch (e) {
         inFlightRef.current.delete(p);
-        // allow retry on next scroll/render
-        if (typeof console !== "undefined") console.error("sparse page fetch failed", e);
+        // allow retry on next scroll/render (do not log error object; may contain sensitive details)
+        if (typeof console !== "undefined") console.error("sparse page fetch failed");
       }
     },
     [enabled, effectiveTotal, pageSize],
