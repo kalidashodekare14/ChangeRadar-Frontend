@@ -66,7 +66,7 @@ describe("Comparison viewer", () => {
   it("loads a completed comparison and renders changes (paged)", async () => {
     renderPage();
     expect(await screen.findByText(/Comparison: Supplier Agreement/i)).toBeInTheDocument();
-    expect(await screen.findByText(/120 changes/i)).toBeInTheDocument();
+    expect(await screen.findByText(/120 changes \(paged\)/i)).toBeInTheDocument();
     // first page items from default 120-change fixture
     expect((await screen.findAllByText('#1')).length).toBeGreaterThan(0);
   });

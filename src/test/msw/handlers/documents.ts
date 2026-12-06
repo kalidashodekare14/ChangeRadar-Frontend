@@ -69,9 +69,16 @@ export const mockComparison: ComparisonRunDto = {
   document: { id: mockDocument.id, title: mockDocument.title },
   sourceVersion: { id: "ver-1", versionNumber: 1 },
   targetVersion: { id: "ver-2", versionNumber: 2 },
+  configuration: { ignoreWhitespace: false, ignoreCase: false },
   createdBy: { id: mockUser.id, name: mockUser.name },
   createdAt: "2026-12-02T12:00:00.000Z",
   completedAt: "2026-12-02T12:01:00.000Z",
+  summary: {
+    total: 120,
+    byCategory: { ADDED: 30, REMOVED: 30, MODIFIED: 30, STRUCTURAL: 30, SEMANTIC: 0, FORMATTING: 0 },
+    bySeverity: { HIGH: 40, MEDIUM: 40, LOW: 40 },
+    byReview: { UNREVIEWED: 120, REVIEWED: 0, NEEDS_ATTENTION: 0, IGNORED: 0 },
+  },
 };
 
 export function okPaginated<T>(items: T[], page = 1, pageSize = 20, total?: number) {

@@ -209,23 +209,23 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ## M2 — Intelligence
 
-### Phase 7 — AI Intelligence and Review Workflow
+### Phase 7 - AI Intelligence and Review Workflow
 
-- [ ] AI summary panel.
-- [ ] Change explanations and potential business impact.
-- [ ] Severity levels (Critical, High, Medium, Low).
-- [ ] Confidence and uncertainty indicators.
-- [ ] AI coverage: "Analyzed N of M changes" in the summary card and "Not analyzed by AI" in the detail panel for changes without an insight (§9.8).
-- [ ] Verified evidence visually distinct from potential impact.
-- [ ] AI disabled, unavailable, processing, failed and limit-reached states.
-- [ ] AI-only rerun and analysis history.
-- [ ] Review status controls (Reviewed, Needs Attention, Ignored) + shortcuts.
-- [ ] Review notes.
-- [ ] Reviewer and time display; review progress ("N of M reviewed" plus a needs-attention chip) from `summary.byReview`.
-- [ ] Optimistic updates with rollback.
-- [ ] Review actions respect permissions.
-- [ ] Tests: each AI state; comparison usable when AI fails; a change without an insight shows "Not analyzed"; optimistic update and rollback also update `summary.byReview` and the progress display; an active review filter refetches after an update.
-- [-] Review history display — **Deferred** (Future F3).
+- [x] AI summary panel. (`AiAnalysisPanel`; completed-analysis summary + metadata; deterministic diff remains visible.)
+- [x] Change explanations and potential business impact. (Per-change insights render type/title/content; evidence references can jump to change.)
+- [x] Severity levels (Critical, High, Medium, Low). (Insight severity rendered via `SeverityBadge`.)
+- [x] Confidence and uncertainty indicators. (Confidence % shown when present; "Uncertain" label shown when `isUncertain`.)
+- [x] AI coverage: "Analyzed N of M changes" in the summary card and "Not analyzed by AI" in the detail panel for changes without an insight (A9.8).
+- [x] Verified evidence visually distinct from potential impact. (AI labeled potential impact / not guaranteed fact; verified evidence kept in dedicated section.)
+- [x] AI disabled, unavailable, processing, failed and limit-reached states. (Disabled links to workspace settings for managers; `AI_DISABLED`/`AI_LIMIT_REACHED` mapped; failed/not-run/queued/processing handled; diff usable.)
+- [x] AI-only rerun and analysis history. (`POST /ai-analyses` rerun + history selector when multiple analyses exist.)
+- [x] Review status controls (Reviewed, Needs Attention, Ignored) + shortcuts. (Detail panel controls + `r`/`a`/`i`; existing `j`/`k`/`?` preserved.)
+- [x] Review notes. (Optional note, max 2000 chars, saved via review mutation.)
+- [x] Reviewer and time display; review progress ("N of M reviewed" plus a needs-attention chip) from `summary.byReview`.
+- [x] Optimistic updates with rollback. (RTK Query `onQueryStarted` patches cached change pages + comparison summary; rolls back on error.)
+- [x] Review actions respect permissions. (Gated by `review:update`; read-only status shown when lacking permission.)
+- [x] Tests: each AI state; comparison usable when AI fails; a change without an insight shows "Not analyzed"; optimistic update and rollback also update `summary.byReview` and the progress display; an active review filter refetches after an update. (Vitest + RTL + MSW: `src/features/comparisons/__tests__/comparison-review-ai.test.tsx`; existing viewer test updated for added AI summary text.)
+- [-] Review history display - **Deferred** (Future F3).
 
 **Acceptance criteria:** AI shown as analysis, not guaranteed fact; deterministic comparison visible when AI is unavailable; reviews persisted through API.
 
@@ -360,6 +360,6 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ---
 
-**Current phase:** Phase 7 — next (Phase 6 comparison experience complete)
-**Overall status:** In development (M1 in progress: Phases 0-6 complete; Phase 7 pending)
+**Current phase:** Phase 8 — next (Phase 7 AI intelligence and review workflow complete)
+**Overall status:** In development (M2 in progress: Phases 0-7 complete; Phase 8 pending)
 

@@ -273,12 +273,16 @@ Target: `https://changeradar-backend.onrender.com` (HTTPS). No tokens/cookies lo
 - **Routes added:** /login, /register (guest-only, (auth) layout), /account and /workspaces placeholder (authenticated (app) layout guarded by /auth/me).
 - **Route protection:** src/middleware.ts performs preliminary cookie-presence checks only (cr_access) via pure helpers in src/lib/auth/routeProtection.ts; redirects unauthenticated protected routes to /login?next=<safe relative path> and guest-only routes to safe 
 ext or /workspaces. Backend auth remains authoritative.
-- **Auth API/endpoints:** Extended RTK Query endpoint injection (src/lib/api/endpoints/auth.ts, re-exported via src/features/auth/api.ts) with demo, getSessions, evokeSession, evokeOtherSessions, updateProfile (PATCH /users/me), and changePassword (POST /users/me/password).
+- **Auth API/endpoints:** Extended RTK Query endpoint injection (src/lib/api/endpoints/auth.ts, re-exported via src/features/auth/api.ts) with demo, getSessions, 
+evokeSession, 
+evokeOtherSessions, updateProfile (PATCH /users/me), and changePassword (POST /users/me/password).
 - **Forms:** RHF + Zod schemas in src/features/auth/schemas.ts; reusable src/shared/FormField.tsx + FormRootError; server 422 field errors mapped via src/lib/api/formErrors.ts.
-- **Safe next:** reused getSafeNextPath / esolvePostAuthRedirect (relative paths only; rejects auth/invite loops and external URLs).
+- **Safe next:** reused getSafeNextPath / 
+esolvePostAuthRedirect (relative paths only; rejects auth/invite loops and external URLs).
 - **Demo:** DemoButton renders only when NEXT_PUBLIC_DEMO_ENABLED=true; calls POST /auth/demo and redirects to /w/{workspaceId}/comparisons/{comparisonId}.
 - **Account:** profile name update, password change (clears fields on success), active sessions list, revoke one session (ConfirmDialog), sign out other devices (ConfirmDialog), logout via account menu.
-- **Dependency note:** eact-hook-form pinned to installed 7.53.2 and @hookform/resolvers to 3.9.1 during Phase 3 to resolve broken 7.93.0 type package in this environment; @testing-library/dom added for RTL 16 peer compatibility.
+- **Dependency note:** 
+eact-hook-form pinned to installed 7.53.2 and @hookform/resolvers to 3.9.1 during Phase 3 to resolve broken 7.93.0 type package in this environment; @testing-library/dom added for RTL 16 peer compatibility.
 
 ### V3  Phase 3 live verification (Render) (2026-12-06)
 Target: https://changeradar-backend.onrender.com (HTTPS). No persistent test users created; no demo/register mutation executed.
@@ -353,3 +357,21 @@ Target: `https://changeradar-backend.onrender.com` (HTTPS). No tokens/cookies lo
 - **V6.3 `GET /api/v1/workspaces/ws-missing/comparisons` without session** - PASS (HTTP 401). Error envelope: `UNAUTHENTICATED`, includes `correlationId`, `timestamp`, `path`.
 
 **Assessment:** Live backend is reachable; comparison endpoint auth/error envelope matches contract expectations used by Phase 6. Authenticated comparison creation/list/changes smoke was not executed to avoid creating persistent production data (no approved test credentials). MSW handlers cover contract-shaped comparison flows including 5,000-change pagination. No contract discrepancies observed.
+
+
+## A7 Phase 7 notes (AI intelligence and review workflow)
+
+- **API surface (frontend):** comparisonsApi extended with getAiAnalyses (GET /comparisons/:runId/ai-analyses), getAiAnalysis (GET /ai-analyses/:analysisId), createAiAnalysis (POST /comparisons/:runId/ai-analyses), and updateChangeReview (PUT /comparisons/:runId/changes/:changeId/review). Types/schemas added in src/features/comparisons/types.ts and schemas.ts (AiAnalysisDto/insights, ChangeReviewDto, note max 2000).
+- **AI panel:** src/features/comparisons/components/AiAnalysisPanel.tsx renders states (disabled/not run/queued/processing/completed/failed/cancelled + AI_DISABLED/AI_LIMIT_REACHED handling), coverage (Analyzed N of M changes), summary, per-change insights, rerun, and history selector. Polling uses usePolling while analysis is non-terminal. Diff viewer remains usable in all AI states.
+- **Per-change AI:** Comparison detail panel shows insights for the selected change from the selected completed analysis; when completed analysis exists but no insight matches the change, it shows Not analyzed by AI.
+- **Review workflow:** Detail panel shows review status/note/reviewer/time. Editable controls are gated by 
+eview:update (useWorkspaceRole / workspace permissions). Keyboard shortcuts 
+//i update the selected change when permitted and focus is not in an input/dialog.
+- **Optimistic review update:** updateChangeReview patches cached getComparisonChanges pages for the run and patches getComparison.summary.byReview optimistically; reconciles with server response; rolls back on error. When a 
+eviewStatus filter is active, the run changes list is invalidated after settle so filtered results refetch.
+- **MSW/tests:** src/test/msw/handlers/comparisons.ts extended with AI analyses and review handlers (in-memory review overlay + byReview recompute). Tests added in src/features/comparisons/__tests__/comparison-review-ai.test.tsx; existing comparison viewer test adjusted for the added AI coverage text.
+- **Verification:** 
+pm run lint, 
+pm run typecheck, 
+pm test -- --run (21 files, 86 tests), and 
+pm run build passed on 2026-12-06. Live Render backend contract reconciliation remains required before production integration (per project DoD).

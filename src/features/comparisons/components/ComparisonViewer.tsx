@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { ArrowLeft, Keyboard } from "lucide-react";
+import { toast } from "sonner";
 import { PageHeader } from "@/shared/PageHeader";
 import { EmptyState } from "@/shared/EmptyState";
 import { ErrorState } from "@/shared/ErrorState";
@@ -20,14 +21,26 @@ import { cn } from "@/lib/utils";
 import { getApiErrorMessage } from "@/lib/api/formErrors";
 import { isApiError } from "@/lib/api/errors";
 import { usePolling } from "@/hooks/usePolling";
+import { useWorkspaceRole } from "@/features/workspaces/hooks/useWorkspaceRole";
+import { WORKSPACE_PERMISSIONS } from "@/features/workspaces/types";
 import {
+  useGetAiAnalysesQuery,
   useGetComparisonQuery,
   useLazyGetComparisonChangeQuery,
   useLazyGetComparisonChangesQuery,
+  useUpdateChangeReviewMutation,
 } from "../api";
-import { CHANGE_PAGE_SIZE, getCategoryMarker, isTerminalComparisonStatus, type ComparisonChangeDto, type ComparisonViewMode } from "../types";
+import {
+  CHANGE_PAGE_SIZE,
+  getCategoryMarker,
+  isTerminalComparisonStatus,
+  type ComparisonChangeDto,
+  type ComparisonViewMode,
+  type ReviewStatus,
+} from "../types";
 import { makeChangesCacheKey } from "../lib/paging";
 import { useSparseChanges } from "../lib/useSparseChanges";
+import { AiAnalysisPanel } from "./AiAnalysisPanel";
 
 const CATEGORIES = ["ADDED", "REMOVED", "MODIFIED", "STRUCTURAL"] as const;
 const SEVERITIES = ["HIGH", "MEDIUM", "LOW"] as const;
@@ -110,14 +123,28 @@ export function ComparisonViewer({
   const [mobileTab, setMobileTab] = React.useState("diff");
   const [selectionNotice, setSelectionNotice] = React.useState<string | null>(null);
   const [selectedIndex, setSelectedIndex] = React.useState<number | null>(null);
+  const [reviewNoteDraft, setReviewNoteDraft] = React.useState("");
+  const [reviewNoteDirty, setReviewNoteDirty] = React.useState(false);
+  const [selectedAnalysisId, setSelectedAnalysisId] = React.useState<string | null>(null);
 
   const listParentRef = React.useRef<HTMLDivElement | null>(null);
   const diffParentRef = React.useRef<HTMLDivElement | null>(null);
+
+  const role = useWorkspaceRole(workspaceId);
+  const canReview = role.hasPermission(WORKSPACE_PERMISSIONS.reviewUpdate);
+  const canRunAi = role.hasPermission(WORKSPACE_PERMISSIONS.aiRun);
+  const canManageSettings = role.hasPermission(WORKSPACE_PERMISSIONS.workspaceUpdate);
+  const workspaceAiEnabled = role.workspace?.settings?.aiEnabled !== false;
 
   const { data: comparison, isLoading, isError, error, refetch } = useGetComparisonQuery({
     workspaceId,
     runId: comparisonId,
   });
+  const [updateChangeReview, updateReviewState] = useUpdateChangeReviewMutation();
+  const { data: aiAnalyses = [] } = useGetAiAnalysesQuery(
+    { workspaceId, runId: comparisonId },
+    { skip: !comparison || comparison.status !== "COMPLETED" },
+  );
 
   usePolling({
     refetch,
@@ -179,6 +206,12 @@ export function ComparisonViewer({
 
   const totalFromSummary = comparison?.summary?.total ?? 0;
   const total = Math.max(metaTotal, totalFromSummary, 0);
+
+  const sortedAnalyses = React.useMemo(
+    () => [...aiAnalyses].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))),
+    [aiAnalyses],
+  );
+  const selectedAnalysis = sortedAnalyses.find((a) => a.id === selectedAnalysisId) ?? sortedAnalyses[0] ?? null;
 
   const sparse = useSparseChanges({
     total,
@@ -276,6 +309,48 @@ export function ComparisonViewer({
     }
   }, [selectedIndex, sparse, selectedChangeId, updateParams, total]);
 
+  const selectedItemForActions = selectedIndex !== null ? sparse.getItem(selectedIndex) : undefined;
+  const lastSelectedChangeIdRef = React.useRef<string | null>(null);
+
+  React.useEffect(() => {
+    const id = selectedItemForActions?.id ?? null;
+    const changed = lastSelectedChangeIdRef.current !== id;
+    if (changed) {
+      lastSelectedChangeIdRef.current = id;
+      setReviewNoteDraft(selectedItemForActions?.review?.note ?? "");
+      setReviewNoteDirty(false);
+      return;
+    }
+    if (!reviewNoteDirty) {
+      setReviewNoteDraft(selectedItemForActions?.review?.note ?? "");
+    }
+  }, [selectedItemForActions?.id, selectedItemForActions?.review?.note, reviewNoteDirty]);
+
+  const handleReviewStatus = React.useCallback(
+    async (status: ReviewStatus) => {
+      if (!comparison || comparison.status !== "COMPLETED") return;
+      if (!selectedItemForActions?.id) return;
+      if (!canReview) return;
+      const noteValue = reviewNoteDirty ? reviewNoteDraft : (selectedItemForActions.review?.note ?? null);
+      const normalizedNote = typeof noteValue === "string" && noteValue.trim() === "" ? null : noteValue;
+      try {
+        await updateChangeReview({
+          workspaceId,
+          runId: comparisonId,
+          changeId: selectedItemForActions.id,
+          body: { status, note: normalizedNote },
+          hasActiveReviewFilter: Boolean(reviewStatus),
+        }).unwrap();
+        setReviewNoteDirty(false);
+        setReviewNoteDraft(normalizedNote ?? "");
+        toast.success("Review updated.");
+      } catch (e) {
+        toast.error(getApiErrorMessage(e, "Could not update review."));
+      }
+    },
+    [comparison, selectedItemForActions, canReview, updateChangeReview, workspaceId, comparisonId, reviewNoteDirty, reviewNoteDraft, reviewStatus],
+  );
+
   // Keyboard navigation.
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -283,6 +358,7 @@ export function ComparisonViewer({
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (tag === "input" || tag === "textarea" || tag === "select" || target?.isContentEditable) return;
+      if (shortcutsOpen) return;
       if (e.key === "?") {
         e.preventDefault();
         setShortcutsOpen(true);
@@ -294,38 +370,199 @@ export function ComparisonViewer({
         const current = selectedIndex ?? 0;
         const next = e.key === "j" ? Math.min(total - 1, current + 1) : Math.max(0, current - 1);
         onSelectIndex(next, "replace");
+        return;
+      }
+      if ((e.key === "r" || e.key === "a" || e.key === "i") && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (!canReview || !selectedItemForActions?.id || comparison?.status !== "COMPLETED") return;
+        e.preventDefault();
+        const status: ReviewStatus = e.key === "r" ? "REVIEWED" : e.key === "a" ? "NEEDS_ATTENTION" : "IGNORED";
+        void handleReviewStatus(status);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [total, selectedIndex, onSelectIndex]);
+  }, [total, selectedIndex, onSelectIndex, shortcutsOpen, canReview, selectedItemForActions, comparison?.status, handleReviewStatus]);
 
-  if (isLoading) {
-    return (
-      <div className="space-y-4">
-        <LoadingSkeleton className="h-8 w-64" />
-        <LoadingSkeleton className="h-4 w-96" />
-        <LoadingSkeleton className="h-64 w-full" />
-      </div>
-    );
-  }
 
-  if (isError || !comparison) {
-    const notFound = isApiError(error) && (error.errorCode === "COMPARISON_NOT_FOUND" || error.statusCode === 404);
-    return (
-      <div className="space-y-4">
-        <ErrorState
-          title={notFound ? "Comparison not found" : "Could not load comparison"}
-          description={notFound ? "This comparison doesn't exist or you don't have access to it." : getApiErrorMessage(error, "Please try again.")}
-          onRetry={notFound ? undefined : () => refetch()}
-        />
-        <Button asChild variant="outline">
-          <Link href={`/w/${workspaceId}/comparisons`}><ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />Back to comparisons</Link>
-        </Button>
-      </div>
-    );
-  }
+  const selectedItem = selectedIndex !== null ? sparse.getItem(selectedIndex) : undefined;
+  if (selectedIndex !== null && !selectedItem) sparse.ensureIndex(selectedIndex);
 
+  const selectedInsights = React.useMemo(() => {
+    if (!selectedItem || !selectedAnalysis || selectedAnalysis.status !== "COMPLETED") return [];
+    return selectedAnalysis.insights.filter((ins) => ins.changeId === selectedItem.id);
+  }, [selectedItem, selectedAnalysis]);
+
+  const reviewProgress = React.useMemo(() => {
+    const summary = comparison?.summary;
+    if (!summary) return null;
+    const totalCount = summary.total ?? 0;
+    const byReview = (summary.byReview ?? {}) as Record<string, number>;
+    const unreviewed = Number(byReview.UNREVIEWED ?? 0);
+    const reviewed = Math.max(0, totalCount - unreviewed);
+    const needsAttention = Number(byReview.NEEDS_ATTENTION ?? 0);
+    return { total: totalCount, reviewed, needsAttention };
+  }, [comparison?.summary]);
+
+  const detailPanel = (
+    <Card className="h-full">
+      <CardHeader>
+        <CardTitle className="text-base">Change details</CardTitle>
+        <CardDescription>Evidence, review, and AI insight for the selected change.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        {selectedIndex === null ? (
+          <p className="text-sm text-muted-foreground">Select a change to see details. Use <kbd className="rounded border border-border px-1">j</kbd>/<kbd className="rounded border border-border px-1">k</kbd> to navigate.</p>
+        ) : !selectedItem ? (
+          <div className="space-y-2 animate-pulse">
+            <div className="h-4 w-32 rounded bg-muted" />
+            <div className="h-16 w-full rounded bg-muted" />
+          </div>
+        ) : (
+          <>
+            <div className="flex flex-wrap items-center gap-2">
+              <CategoryBadge category={selectedItem.category} />
+              {selectedItem.severity ? <SeverityBadge severity={selectedItem.severity} /> : <span className="text-xs text-muted-foreground">No severity</span>}
+              {selectedItem.review?.status ? <StatusBadge status={selectedItem.review.status} /> : null}
+            </div>
+
+            <div className="space-y-2 rounded-md border border-border bg-muted/20 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Review</p>
+                {selectedItem.review?.reviewedAt ? (
+                  <p className="text-xs text-muted-foreground">
+                    {selectedItem.review.reviewedBy?.name ? `By ${selectedItem.review.reviewedBy.name}` : "Reviewed"} · {formatDate(selectedItem.review.reviewedAt)}
+                  </p>
+                ) : null}
+              </div>
+              {canReview ? (
+                <>
+                  <div className="flex flex-wrap gap-2">
+                    {(["REVIEWED", "NEEDS_ATTENTION", "IGNORED", "UNREVIEWED"] as const).map((status) => (
+                      <Button
+                        key={status}
+                        type="button"
+                        size="sm"
+                        variant={selectedItem.review?.status === status ? "default" : "outline"}
+                        disabled={updateReviewState.isLoading}
+                        onClick={() => void handleReviewStatus(status)}
+                      >
+                        {status === "NEEDS_ATTENTION" ? "Needs attention" : status.charAt(0) + status.slice(1).toLowerCase()}
+                      </Button>
+                    ))}
+                  </div>
+                  <label className="block text-sm">
+                    <span className="mb-1 block text-muted-foreground">Note (optional)</span>
+                    <textarea
+                      className="min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                      value={reviewNoteDraft}
+                      maxLength={2000}
+                      onChange={(e) => { setReviewNoteDraft(e.target.value); setReviewNoteDirty(true); }}
+                      placeholder="Add a review note"
+                    />
+                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">{reviewNoteDraft.length}/2000</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      disabled={updateReviewState.isLoading}
+                      onClick={() => void handleReviewStatus((selectedItem.review?.status as ReviewStatus) || "UNREVIEWED")}
+                    >
+                      Save note
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <div className="space-y-1 text-sm">
+                  <p className="text-foreground">Status: {(selectedItem.review?.status ?? "UNREVIEWED").replaceAll("_", " ")}</p>
+                  {selectedItem.review?.note ? <p className="whitespace-pre-wrap text-muted-foreground">{selectedItem.review.note}</p> : <p className="text-muted-foreground">No review note.</p>}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-2 rounded-md border border-border p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">AI insight (potential impact)</p>
+                <span className="text-xs text-muted-foreground">Not guaranteed fact</span>
+              </div>
+              {!selectedAnalysis ? (
+                <p className="text-sm text-muted-foreground">No AI analysis selected yet.</p>
+              ) : selectedAnalysis.status !== "COMPLETED" ? (
+                <p className="text-sm text-muted-foreground">AI insights are available when analysis completes.</p>
+              ) : selectedInsights.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Not analyzed by AI.</p>
+              ) : (
+                <div className="space-y-2">
+                  {selectedInsights.map((ins) => (
+                    <div key={ins.id} className="rounded-md border border-border bg-muted/20 p-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{ins.type.replaceAll("_", " ")}</span>
+                        {ins.severity ? <SeverityBadge severity={ins.severity} /> : null}
+                        {ins.isUncertain ? <span className="rounded-md bg-status-queued-bg px-2 py-0.5 text-xs font-medium text-status-queued-fg">Uncertain</span> : null}
+                        {typeof ins.confidenceScore === "number" ? <span className="text-xs text-muted-foreground">Confidence: {Math.round(ins.confidenceScore * 100)}%</span> : null}
+                      </div>
+                      {ins.title ? <p className="mt-1 text-sm font-medium text-foreground">{ins.title}</p> : null}
+                      <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{ins.content}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Category / marker</p>
+              <p className="text-sm text-foreground">{selectedItem.category} ({getCategoryMarker(selectedItem.category)})</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-muted-foreground">Metadata</p>
+              <p className="text-sm text-foreground">{selectedItem.metadata?.signals?.join(", ") || selectedItem.metadata?.structuralKind || selectedItem.metadata?.blockType || "No metadata signals."}</p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Verified evidence</p>
+              {selectedItem.evidence?.length ? selectedItem.evidence.map((ev) => (
+                <div key={ev.id} className="rounded-md border border-border bg-muted/30 p-2">
+                  <p className="text-xs text-muted-foreground">{ev.evidenceType}{ev.page ? ` · page ${ev.page}` : ""}</p>
+                  {ev.sectionPath?.length ? <p className="text-xs text-muted-foreground">{ev.sectionPath.join(" / ")}</p> : null}
+                  {ev.excerpt ? <p className="mt-1 text-sm text-foreground whitespace-pre-wrap">{ev.excerpt}</p> : null}
+                </div>
+              )) : <p className="text-sm text-muted-foreground">No evidence records.</p>}
+            </div>
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-muted-foreground">Show in document</p>
+              <div className="flex flex-wrap gap-2">
+                {(() => {
+                  const pickBlockId = (loc: unknown): string | null => {
+                    if (!loc || typeof loc !== "object") return null;
+                    const rec = loc as Record<string, unknown>;
+                    const v = rec.blockId ?? rec.block_id ?? rec.id;
+                    return typeof v === "string" && v ? v : null;
+                  };
+                  const sourceBlock = pickBlockId(selectedItem.oldLocation);
+                  const targetBlock = pickBlockId(selectedItem.newLocation);
+                  const sourceHref = `/w/${workspaceId}/documents/${comparison!.document.id}/versions/${comparison!.sourceVersion.id}${sourceBlock ? `?block=${encodeURIComponent(sourceBlock)}` : ""}`;
+                  const targetHref = `/w/${workspaceId}/documents/${comparison!.document.id}/versions/${comparison!.targetVersion.id}${targetBlock ? `?block=${encodeURIComponent(targetBlock)}` : ""}`;
+                  return (
+                    <>
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={sourceHref}>Source v{comparison!.sourceVersion.versionNumber}{sourceBlock ? " (block)" : ""}</Link>
+                      </Button>
+                      <Button asChild size="sm" variant="outline">
+                        <Link href={targetHref}>Target v{comparison!.targetVersion.versionNumber}{targetBlock ? " (block)" : ""}</Link>
+                      </Button>
+                    </>
+                  );
+                })()}
+              </div>
+              <p className="text-xs text-muted-foreground">Opens the version preview. When a block reference is available, it deep-links with <code>?block=</code>.</p>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+
+  if (!comparison) return null;
   const isCompleted = comparison.status === "COMPLETED";
   const isProcessing = comparison.status === "QUEUED" || comparison.status === "PROCESSING";
   const isFailed = comparison.status === "FAILED" || comparison.status === "CANCELLED";
@@ -407,11 +644,11 @@ export function ComparisonViewer({
               {view === "split" ? (
                 <div className="grid gap-3 md:grid-cols-2">
                   <div className="rounded-md border border-border bg-background p-3">
-                    <p className="mb-1 text-xs font-medium text-muted-foreground">Source (v{comparison.sourceVersion.versionNumber})</p>
+                    <p className="mb-1 text-xs font-medium text-muted-foreground">Source (v{comparison!.sourceVersion.versionNumber})</p>
                     <SideValue change={item} side="old" />
                   </div>
                   <div className="rounded-md border border-border bg-background p-3">
-                    <p className="mb-1 text-xs font-medium text-muted-foreground">Target (v{comparison.targetVersion.versionNumber})</p>
+                    <p className="mb-1 text-xs font-medium text-muted-foreground">Target (v{comparison!.targetVersion.versionNumber})</p>
                     <SideValue change={item} side="new" />
                   </div>
                 </div>
@@ -437,81 +674,6 @@ export function ComparisonViewer({
       );
     });
 
-  const selectedItem = selectedIndex !== null ? sparse.getItem(selectedIndex) : undefined;
-  if (selectedIndex !== null && !selectedItem) sparse.ensureIndex(selectedIndex);
-
-  const detailPanel = (
-    <Card className="h-full">
-      <CardHeader>
-        <CardTitle className="text-base">Change details</CardTitle>
-        <CardDescription>Evidence and source location for the selected change.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {selectedIndex === null ? (
-          <p className="text-sm text-muted-foreground">Select a change to see details. Use <kbd className="rounded border border-border px-1">j</kbd>/<kbd className="rounded border border-border px-1">k</kbd> to navigate.</p>
-        ) : !selectedItem ? (
-          <div className="space-y-2 animate-pulse">
-            <div className="h-4 w-32 rounded bg-muted" />
-            <div className="h-16 w-full rounded bg-muted" />
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <CategoryBadge category={selectedItem.category} />
-              {selectedItem.severity ? <SeverityBadge severity={selectedItem.severity} /> : <span className="text-xs text-muted-foreground">No severity</span>}
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Category / marker</p>
-              <p className="text-sm text-foreground">{selectedItem.category} ({getCategoryMarker(selectedItem.category)})</p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Metadata</p>
-              <p className="text-sm text-foreground">{selectedItem.metadata?.signals?.join(", ") || selectedItem.metadata?.structuralKind || selectedItem.metadata?.blockType || "No metadata signals."}</p>
-            </div>
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Evidence</p>
-              {selectedItem.evidence?.length ? selectedItem.evidence.map((ev) => (
-                <div key={ev.id} className="rounded-md border border-border bg-muted/30 p-2">
-                  <p className="text-xs text-muted-foreground">{ev.evidenceType}{ev.page ? ` · page ${ev.page}` : ""}</p>
-                  {ev.sectionPath?.length ? <p className="text-xs text-muted-foreground">{ev.sectionPath.join(" / ")}</p> : null}
-                  {ev.excerpt ? <p className="mt-1 text-sm text-foreground whitespace-pre-wrap">{ev.excerpt}</p> : null}
-                </div>
-              )) : <p className="text-sm text-muted-foreground">No evidence records.</p>}
-            </div>
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Show in document</p>
-              <div className="flex flex-wrap gap-2">
-                {(() => {
-                  const pickBlockId = (loc: unknown): string | null => {
-                    if (!loc || typeof loc !== "object") return null;
-                    const rec = loc as Record<string, unknown>;
-                    const v = rec.blockId ?? rec.block_id ?? rec.id;
-                    return typeof v === "string" && v ? v : null;
-                  };
-                  const sourceBlock = pickBlockId(selectedItem.oldLocation);
-                  const targetBlock = pickBlockId(selectedItem.newLocation);
-                  const sourceHref = `/w/${workspaceId}/documents/${comparison.document.id}/versions/${comparison.sourceVersion.id}${sourceBlock ? `?block=${encodeURIComponent(sourceBlock)}` : ""}`;
-                  const targetHref = `/w/${workspaceId}/documents/${comparison.document.id}/versions/${comparison.targetVersion.id}${targetBlock ? `?block=${encodeURIComponent(targetBlock)}` : ""}`;
-                  return (
-                    <>
-                      <Button asChild size="sm" variant="outline">
-                        <Link href={sourceHref}>Source v{comparison.sourceVersion.versionNumber}{sourceBlock ? " (block)" : ""}</Link>
-                      </Button>
-                      <Button asChild size="sm" variant="outline">
-                        <Link href={targetHref}>Target v{comparison.targetVersion.versionNumber}{targetBlock ? " (block)" : ""}</Link>
-                      </Button>
-                    </>
-                  );
-                })()}
-              </div>
-              <p className="text-xs text-muted-foreground">Opens the version preview. When a block reference is available, it deep-links with <code>?block=</code>.</p>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
-  );
-
   return (
     <div className="space-y-4">
       <div>
@@ -522,7 +684,7 @@ export function ComparisonViewer({
 
       <PageHeader
         title={`Comparison: ${comparison.document.title}`}
-        description={`Source v${comparison.sourceVersion.versionNumber} → Target v${comparison.targetVersion.versionNumber}`}
+        description={`Source v${comparison!.sourceVersion.versionNumber} → Target v${comparison!.targetVersion.versionNumber}`}
         actions={
           <div className="flex items-center gap-2">
             <StatusBadge status={comparison.status} />
@@ -560,6 +722,28 @@ export function ComparisonViewer({
 
       {isCompleted ? (
         <>
+          <AiAnalysisPanel
+            workspaceId={workspaceId}
+            runId={comparisonId}
+            workspaceAiEnabled={workspaceAiEnabled}
+            canRunAi={canRunAi}
+            canManageSettings={canManageSettings}
+            selectedAnalysisId={selectedAnalysisId}
+            onSelectedAnalysisIdChange={setSelectedAnalysisId}
+            onJumpToChange={(changeId) => updateParams({ change: changeId }, "push")}
+          />
+
+          <div className="flex flex-wrap items-center gap-3 text-sm">
+            {reviewProgress ? (
+              <>
+                <span className="text-muted-foreground">{reviewProgress.reviewed} of {reviewProgress.total} reviewed</span>
+                <span className="rounded-md bg-status-failed-bg px-2 py-0.5 text-xs font-medium text-status-failed-fg">
+                  Needs attention: {reviewProgress.needsAttention}
+                </span>
+              </>
+            ) : null}
+          </div>
+
           <Card>
             <CardContent className="py-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
@@ -673,6 +857,9 @@ export function ComparisonViewer({
           <div className="space-y-2 text-sm">
             <p><kbd className="rounded border border-border px-1">j</kbd> — Next change</p>
             <p><kbd className="rounded border border-border px-1">k</kbd> — Previous change</p>
+            <p><kbd className="rounded border border-border px-1">r</kbd> — Mark selected change Reviewed</p>
+            <p><kbd className="rounded border border-border px-1">a</kbd> — Mark selected change Needs attention</p>
+            <p><kbd className="rounded border border-border px-1">i</kbd> — Mark selected change Ignored</p>
             <p><kbd className="rounded border border-border px-1">?</kbd> — Open shortcuts help</p>
             <p><kbd className="rounded border border-border px-1">Esc</kbd> — Close dialogs</p>
           </div>

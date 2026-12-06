@@ -14,3 +14,16 @@ export const createComparisonSchema = z
   });
 
 export type CreateComparisonFormValues = z.infer<typeof createComparisonSchema>;
+
+export const reviewStatusSchema = z.enum(["UNREVIEWED", "REVIEWED", "NEEDS_ATTENTION", "IGNORED"]);
+
+export const updateChangeReviewSchema = z.object({
+  status: reviewStatusSchema,
+  note: z
+    .string()
+    .max(2000, "Note must be 2000 characters or fewer.")
+    .nullable()
+    .optional(),
+});
+
+export type UpdateChangeReviewFormValues = z.infer<typeof updateChangeReviewSchema>;

@@ -2,6 +2,8 @@
 import { API_TAGS } from "@/lib/api/tags";
 import type { PaginationMeta } from "@/lib/api/types";
 import type {
+  AiAnalysisDto,
+  ChangeReviewDto,
   ComparisonChangeDetailDto,
   ComparisonChangeDto,
   ComparisonRunDto,
@@ -11,6 +13,7 @@ import type {
   GetComparisonsParams,
   PaginatedChanges,
   PaginatedComparisons,
+  UpdateChangeReviewPayload,
 } from "./types";
 
 type PaginatedApiShape<T> = {
@@ -146,6 +149,158 @@ export const comparisonsApi = baseApi.injectEndpoints({
         { type: API_TAGS.Change, id: `RUN_${runId}_LIST` },
       ],
     }),
+
+    updateChangeReview: build.mutation<
+      ChangeReviewDto,
+      {
+        workspaceId: string;
+        runId: string;
+        changeId: string;
+        body: UpdateChangeReviewPayload;
+        hasActiveReviewFilter?: boolean;
+      }
+    >({
+      query: ({ workspaceId, runId, changeId, body }) => ({
+        url: `/workspaces/${encodeURIComponent(workspaceId)}/comparisons/${encodeURIComponent(runId)}/changes/${encodeURIComponent(changeId)}/review`,
+        method: "PUT",
+        body,
+      }),
+      async onQueryStarted({ workspaceId, runId, changeId, body, hasActiveReviewFilter }, { dispatch, getState, queryFulfilled }) {
+        const patches: Array<{ undo: () => void }> = [];
+
+        // Patch comparison summary.byReview
+        patches.push(
+          dispatch(
+            comparisonsApi.util.updateQueryData("getComparison", { workspaceId, runId }, (draft) => {
+              if (!draft.summary) return;
+              const byReview = (draft.summary.byReview ?? {}) as Record<string, number>;
+              // Find previous status from any cached changes page.
+              const state = getState() as { api?: { queries?: Record<string, { endpointName?: string; originalArgs?: unknown; data?: unknown }> } };
+              let previousStatus: string | null = null;
+              const queries = state.api?.queries ?? {};
+              for (const q of Object.values(queries)) {
+                if (q?.endpointName !== "getComparisonChanges") continue;
+                const args = q.originalArgs as GetComparisonChangesParams | undefined;
+                if (!args || args.runId !== runId) continue;
+                const data = q.data as PaginatedChanges | undefined;
+                const found = data?.items?.find((c) => c.id === changeId);
+                if (found?.review?.status) {
+                  previousStatus = String(found.review.status);
+                  break;
+                }
+              }
+              if (previousStatus && previousStatus !== body.status) {
+                byReview[previousStatus] = Math.max(0, (Number(byReview[previousStatus]) || 0) - 1);
+                byReview[body.status] = (Number(byReview[body.status]) || 0) + 1;
+                draft.summary.byReview = byReview;
+              }
+            }),
+          ),
+        );
+
+        // Patch all cached change pages for this run.
+        const state = getState() as { api?: { queries?: Record<string, { endpointName?: string; originalArgs?: unknown; data?: unknown }> } };
+        const queries = state.api?.queries ?? {};
+        for (const q of Object.values(queries)) {
+          if (q?.endpointName !== "getComparisonChanges") continue;
+          const args = q.originalArgs as GetComparisonChangesParams | undefined;
+          if (!args || args.runId !== runId || args.workspaceId !== workspaceId) continue;
+          patches.push(
+            dispatch(
+              comparisonsApi.util.updateQueryData("getComparisonChanges", args, (draft) => {
+                const item = draft.items.find((c) => c.id === changeId);
+                if (!item) return;
+                const prev = item.review ?? { status: "UNREVIEWED", note: null, reviewedBy: null, reviewedAt: null, updatedAt: null };
+                item.review = {
+                  ...prev,
+                  status: body.status,
+                  note: body.note !== undefined ? body.note : (prev.note ?? null),
+                  updatedAt: new Date().toISOString(),
+                };
+              }),
+            ),
+          );
+        }
+
+        // Patch change detail cache if present.
+        const detailArgs: GetComparisonChangeParams = { workspaceId, runId, changeId };
+        patches.push(
+          dispatch(
+            comparisonsApi.util.updateQueryData("getComparisonChange", detailArgs, (draft) => {
+              const prev = draft.review ?? { status: "UNREVIEWED", note: null, reviewedBy: null, reviewedAt: null, updatedAt: null };
+              draft.review = {
+                ...prev,
+                status: body.status,
+                note: body.note !== undefined ? body.note : (prev.note ?? null),
+                updatedAt: new Date().toISOString(),
+              };
+            }),
+          ),
+        );
+
+        try {
+          const { data } = await queryFulfilled;
+          // Reconcile with server response.
+          dispatch(
+            comparisonsApi.util.updateQueryData("getComparisonChange", detailArgs, (draft) => {
+              draft.review = data;
+            }),
+          );
+          // Update pages with server response too.
+          const state2 = getState() as { api?: { queries?: Record<string, { endpointName?: string; originalArgs?: unknown; data?: unknown }> } };
+          for (const q of Object.values(state2.api?.queries ?? {})) {
+            if (q?.endpointName !== "getComparisonChanges") continue;
+            const args = q.originalArgs as GetComparisonChangesParams | undefined;
+            if (!args || args.runId !== runId || args.workspaceId !== workspaceId) continue;
+            dispatch(
+              comparisonsApi.util.updateQueryData("getComparisonChanges", args, (draft) => {
+                const item = draft.items.find((c) => c.id === changeId);
+                if (item) item.review = data;
+              }),
+            );
+          }
+
+          if (hasActiveReviewFilter) {
+            dispatch(comparisonsApi.util.invalidateTags([{ type: API_TAGS.Change, id: `RUN_${runId}_LIST` }]));
+          }
+        } catch {
+          for (const p of patches) p.undo();
+        }
+      },
+      invalidatesTags: (_result, _error, { runId, changeId }) => [
+        { type: API_TAGS.Comparison, id: runId },
+        { type: API_TAGS.Change, id: changeId },
+      ],
+    }),
+
+    getAiAnalyses: build.query<AiAnalysisDto[], { workspaceId: string; runId: string }>({
+      query: ({ workspaceId, runId }) => ({
+        url: `/workspaces/${encodeURIComponent(workspaceId)}/comparisons/${encodeURIComponent(runId)}/ai-analyses`,
+        method: "GET",
+      }),
+      providesTags: (_result, _error, { runId }) => [
+        { type: API_TAGS.AiAnalysis, id: `RUN_${runId}_LIST` },
+      ],
+    }),
+
+    getAiAnalysis: build.query<AiAnalysisDto, { workspaceId: string; analysisId: string }>({
+      query: ({ workspaceId, analysisId }) => ({
+        url: `/workspaces/${encodeURIComponent(workspaceId)}/ai-analyses/${encodeURIComponent(analysisId)}`,
+        method: "GET",
+      }),
+      providesTags: (_r, _e, { analysisId }) => [{ type: API_TAGS.AiAnalysis, id: analysisId }],
+    }),
+
+    createAiAnalysis: build.mutation<AiAnalysisDto, { workspaceId: string; runId: string }>({
+      query: ({ workspaceId, runId }) => ({
+        url: `/workspaces/${encodeURIComponent(workspaceId)}/comparisons/${encodeURIComponent(runId)}/ai-analyses`,
+        method: "POST",
+      }),
+      invalidatesTags: (_r, _e, { runId }) => [
+        { type: API_TAGS.AiAnalysis, id: `RUN_${runId}_LIST` },
+        API_TAGS.Processing,
+      ],
+    }),
   }),
   overrideExisting: false,
 });
@@ -159,4 +314,8 @@ export const {
   useLazyGetComparisonChangesQuery,
   useGetComparisonChangeQuery,
   useLazyGetComparisonChangeQuery,
+  useUpdateChangeReviewMutation,
+  useGetAiAnalysesQuery,
+  useGetAiAnalysisQuery,
+  useCreateAiAnalysisMutation,
 } = comparisonsApi;

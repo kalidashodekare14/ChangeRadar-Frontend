@@ -43,6 +43,14 @@ export type ComparisonChangeEvidenceDto = {
 
 export type InlineDiffOp = { op: string; text: string };
 
+export type ChangeReviewDto = {
+  status: ReviewStatus;
+  note: string | null;
+  reviewedBy: { id: string; name: string } | null;
+  reviewedAt: string | null;
+  updatedAt: string | null;
+};
+
 export type ComparisonChangeDto = {
   id: string;
   sequenceNumber: number;
@@ -59,13 +67,7 @@ export type ComparisonChangeDto = {
     structuralKind?: string;
   } | null;
   evidence: ComparisonChangeEvidenceDto[];
-  review?: {
-    status: ReviewStatus;
-    note: string | null;
-    reviewedBy: { id: string; name: string } | null;
-    reviewedAt: string | null;
-    updatedAt: string | null;
-  } | null;
+  review?: ChangeReviewDto | null;
 };
 
 export type ComparisonChangeDetailDto = ComparisonChangeDto & {
@@ -130,11 +132,54 @@ export type GetComparisonChangeParams = {
   reviewStatus?: string;
 };
 
+export type UpdateChangeReviewPayload = {
+  status: ReviewStatus;
+  note?: string | null;
+};
+
+export type AiAnalysisStatus = "QUEUED" | "PROCESSING" | "COMPLETED" | "FAILED" | "CANCELLED" | (string & {});
+export type AiInsightType = "EXPLANATION" | "BUSINESS_IMPACT" | "RISK" | "RECOMMENDATION" | "SUMMARY" | (string & {});
+export type AiSeverity = "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | (string & {});
+
+export type AiEvidenceReferences = {
+  changeIds: string[];
+  evidenceIds: string[];
+} | null;
+
+export type AiInsightDto = {
+  id: string;
+  changeId: string | null;
+  type: AiInsightType;
+  title: string | null;
+  content: string;
+  severity: AiSeverity | null;
+  confidenceScore: number | null;
+  isUncertain: boolean;
+  evidenceReferences: AiEvidenceReferences;
+};
+
+export type AiAnalysisDto = {
+  id: string;
+  status: AiAnalysisStatus;
+  errorCode: string | null;
+  provider: string;
+  model: string;
+  createdAt: string;
+  analyzedChangeCount: number | null;
+  totalChangeCount: number;
+  summary: { title: string; content: string } | null;
+  insights: AiInsightDto[];
+};
+
 export type ComparisonViewMode = "split" | "unified";
 
 export const CHANGE_PAGE_SIZE = 50;
 
 export function isTerminalComparisonStatus(status: string | null | undefined): boolean {
+  return status === "COMPLETED" || status === "FAILED" || status === "CANCELLED";
+}
+
+export function isTerminalAiAnalysisStatus(status: string | null | undefined): boolean {
   return status === "COMPLETED" || status === "FAILED" || status === "CANCELLED";
 }
 
