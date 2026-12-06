@@ -333,3 +333,23 @@ pm run test - PASS (16 files, 68 tests)
 pm run build - PASS (Next.js production build; document routes present)
 
 **Notes / follow-ups:** Local MinIO CORS for direct browser PUT was not verified in this environment (no local MinIO/backend stack running here). Live backend mutation smoke was not run to avoid creating persistent production data; MSW covers contract-shaped flows.
+
+## Phase 6 - Comparison Experience (implemented)
+
+### A10. Phase 6 implementation notes
+- **Feature module:** Extended `src/features/comparisons/` with contract-aligned types (`types.ts`), RHF+Zod create schema (`schemas.ts`), RTK Query endpoint injection (`api.ts`: list/get/create/getChanges/getChange), sparse paging helpers (`lib/paging.ts`, `lib/useSparseChanges.ts`), and UI components (`CreateComparisonForm`, `ComparisonViewer`).
+- **Routes:** Added `/w/[workspaceId]/comparisons` (list + status filter + polling for active runs), `/w/[workspaceId]/comparisons/new?documentId=` (document + version selection + options), `/w/[workspaceId]/comparisons/[comparisonId]` (viewer). Wired "Comparisons" into workspace shell nav and added "Compare versions" CTA on document detail.
+- **Viewer behavior:** Uses shared `usePolling` for non-terminal comparison statuses (QUEUED/PROCESSING; terminal COMPLETED/FAILED/CANCELLED). URL-synced state: `category`, `severity`, `reviewStatus`, `view=split|unified`, `change`. Filters reset selection; deep link `?change=` resolves via `GET /changes/:changeId` with active filters and uses `indexInFilter` (0-based) to jump/prefetch; filtered-out selection is cleared with a visible notice.
+- **Diff/rendering:** Side-by-side and unified views share the same paged change data. ADDED/REMOVED/MODIFIED/STRUCTURAL rendered with semantic `diff-*` token badges/markers (`+ - ~ #`); unknown categories fall back to a generic badge (no crash). Inline diff renders safe text spans only (no raw HTML). Evidence/locations shown in details panel; "Show in document" links to version preview and includes `?block=` when a block id is available from location metadata.
+- **Performance:** Sparse paged virtualization via `@tanstack/react-virtual` with `count=meta.total`, skeleton rows for unloaded items, page cache keyed by workspace/run/filters, and neighbor prefetch with in-flight dedupe (no duplicate page fetches).
+- **A11y/responsive:** Keyboard navigation `j/k` + `?` shortcuts dialog (Esc closes); focusable rows; non-color markers/labels; mobile tabbed layout (Diff/Changes/Details).
+- **Shared reuse/DRY:** No ad-hoc fetches; all comparison API calls via RTK Query `baseApi` injection. Polling uses shared `usePolling`. Status/category/severity badges reused/extended defensively for unknown values. No duplicated polling/retry/error logic.
+
+### V6 - Phase 6 live verification (Render) (2026-12-06)
+Target: `https://changeradar-backend.onrender.com` (HTTPS). No tokens/cookies logged; no persistent test users/comparisons created.
+
+- **V6.1 `GET /api/v1/health`** - PASS (HTTP 200), `{"success":true,"data":{"status":"ok"},...}`.
+- **V6.2 `GET /api/v1/auth/csrf`** - PASS (HTTP 200). Returned `csrfToken`; `Set-Cookie` included `cr_csrf=<redacted>; Max-Age=2592000; Path=/; Expires=Tue, 05 Jan 2027 ... GMT; Secure; SameSite=Lax` (not HttpOnly). Matches contract.
+- **V6.3 `GET /api/v1/workspaces/ws-missing/comparisons` without session** - PASS (HTTP 401). Error envelope: `UNAUTHENTICATED`, includes `correlationId`, `timestamp`, `path`.
+
+**Assessment:** Live backend is reachable; comparison endpoint auth/error envelope matches contract expectations used by Phase 6. Authenticated comparison creation/list/changes smoke was not executed to avoid creating persistent production data (no approved test credentials). MSW handlers cover contract-shaped comparison flows including 5,000-change pagination. No contract discrepancies observed.

@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { Building2, Settings, Users, LayoutDashboard, ArrowLeft, FileText } from "lucide-react";
+import { Building2, Settings, Users, LayoutDashboard, ArrowLeft, FileText, GitCompareArrows } from "lucide-react";
 import { useGetWorkspaceQuery } from "@/features/workspaces/api";
 import { WorkspaceSwitcher } from "@/features/workspaces/components/WorkspaceSwitcher";
 import { useGetMeQuery } from "@/features/auth/api";
@@ -21,6 +21,7 @@ function NavLinks({ workspaceId, onNavigate }: { workspaceId: string; onNavigate
   const links = [
     { href: `/w/${workspaceId}`, label: "Overview", icon: LayoutDashboard },
     { href: `/w/${workspaceId}/documents`, label: "Documents", icon: FileText },
+    { href: `/w/${workspaceId}/comparisons`, label: "Comparisons", icon: GitCompareArrows },
     { href: `/w/${workspaceId}/settings`, label: "Settings", icon: Settings },
     { href: `/w/${workspaceId}/settings/members`, label: "Members", icon: Users },
   ];

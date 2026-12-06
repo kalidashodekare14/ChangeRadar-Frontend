@@ -55,6 +55,9 @@ export const WORKSPACE_PERMISSIONS = {
   documentWrite: "document:write",
   documentDelete: "document:delete",
   documentDeleteOwn: "document:delete:own",
+  comparisonCreate: "comparison:create",
+  aiRun: "ai:run",
+  reviewUpdate: "review:update",
 } as const;
 
 export type WorkspacePermission =

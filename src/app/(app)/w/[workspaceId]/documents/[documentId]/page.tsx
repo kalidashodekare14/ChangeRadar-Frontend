@@ -10,6 +10,7 @@ import { EmptyState } from "@/shared/EmptyState";
 import { ErrorState } from "@/shared/ErrorState";
 import { ConfirmDialog } from "@/shared/ConfirmDialog";
 import { LoadingSkeleton } from "@/shared/LoadingSkeleton";
+import { StatusBadge } from "@/shared/StatusBadge";
 import { Button } from "@/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/ui/table";
@@ -313,9 +314,16 @@ export default function DocumentDetailPage() {
           </Card>
 
           <Card>
-            <CardHeader>
-              <CardTitle className="text-base">Comparisons</CardTitle>
-              <CardDescription>Comparisons for this document.</CardDescription>
+            <CardHeader className="flex flex-row items-start justify-between gap-3 space-y-0">
+              <div>
+                <CardTitle className="text-base">Comparisons</CardTitle>
+                <CardDescription>Comparisons for this document.</CardDescription>
+              </div>
+              <Can permission={WORKSPACE_PERMISSIONS.comparisonCreate}>
+                <Button asChild size="sm" variant="outline">
+                  <Link href={`/w/${workspaceId}/comparisons/new?documentId=${encodeURIComponent(documentId)}`}>Compare versions</Link>
+                </Button>
+              </Can>
             </CardHeader>
             <CardContent>
               {comparisonsLoading ? (
@@ -341,7 +349,7 @@ export default function DocumentDetailPage() {
                         <TableCell className="text-foreground">
                           v{c.sourceVersion.versionNumber} → v{c.targetVersion.versionNumber}
                         </TableCell>
-                        <TableCell className="text-muted-foreground">{c.status}</TableCell>
+                        <TableCell><StatusBadge status={c.status} /></TableCell>
                         <TableCell className="text-muted-foreground">{formatDate(c.createdAt)}</TableCell>
                         <TableCell className="text-right">
                           <Button asChild size="sm" variant="outline">

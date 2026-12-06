@@ -182,22 +182,22 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 **Acceptance criteria:** only supported types accepted; upload follows backend workflow; versions navigable; failed uploads never shown as processed.
 ### Phase 6 — Comparison Experience ⭐
 
-- [ ] Comparison creation flow (document, versions, options).
-- [ ] Comparison list.
-- [ ] Processing status display (polling).
-- [ ] Comparison result page layout (§9.7).
-- [ ] Data layer (§7.7): `getChanges` (page size 50), `getChange` with `indexInFilter`, page-cache helpers, MSW handlers and a 5,000-change fixture.
-- [ ] Diff stream with side-by-side rows (§9.7).
-- [ ] Unified view of the same diff stream.
-- [ ] Display ADDED, REMOVED, MODIFIED, STRUCTURAL changes (generic badge for unknown categories).
-- [ ] Inline diff rendering with markers.
-- [ ] Change navigation panel with filters (URL params).
-- [ ] Evidence and source location display. Includes the "Show in document" link to the version preview (`?block=`).
-- [ ] Selection sync: clicking or `j` / `k` scrolls the diff stream and the change list to the change; `?change=` deep link resolves through `indexInFilter` (§7.7).
-- [ ] Keyboard navigation and shortcuts help.
-- [ ] Responsive (tabbed) mobile layout.
-- [ ] Sparse paged virtualization (§7.7): `count = meta.total`, skeleton rows, neighbouring-page prefetch, one page cache shared by list and stream.
-- [ ] Tests: filters update URL; keyboard navigation; 5,000-change mock responsive; `?change=` to an unloaded page jumps and loads it; a filtered-out change clears the selection; no duplicate page requests while scrolling.
+- [x] Comparison creation flow (document, versions, options).
+- [x] Comparison list.
+- [x] Processing status display (polling).
+- [x] Comparison result page layout (§9.7).
+- [x] Data layer (§7.7): `getChanges` (page size 50), `getChange` with `indexInFilter`, page-cache helpers, MSW handlers and a 5,000-change fixture.
+- [x] Diff stream with side-by-side rows (§9.7).
+- [x] Unified view of the same diff stream.
+- [x] Display ADDED, REMOVED, MODIFIED, STRUCTURAL changes (generic badge for unknown categories).
+- [x] Inline diff rendering with markers.
+- [x] Change navigation panel with filters (URL params).
+- [x] Evidence and source location display. Includes the "Show in document" link to the version preview (`?block=`).
+- [x] Selection sync: clicking or `j` / `k` scrolls the diff stream and the change list to the change; `?change=` deep link resolves through `indexInFilter` (§7.7).
+- [x] Keyboard navigation and shortcuts help.
+- [x] Responsive (tabbed) mobile layout.
+- [x] Sparse paged virtualization (§7.7): `count = meta.total`, skeleton rows, neighbouring-page prefetch, one page cache shared by list and stream.
+- [x] Tests: filters update URL; keyboard navigation; 5,000-change mock responsive; `?change=` to an unloaded page jumps and loads it; a filtered-out change clears the selection; no duplicate page requests while scrolling.
 - [-] Display SEMANTIC and FORMATTING changes — **Deferred** (Future F3).
 - [-] Unchanged-context blocks in the diff — **Deferred** (Future F3; needs backend `context=N`).
 
@@ -360,6 +360,6 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ---
 
-**Current phase:** Phase 5 — next (Phase 4 workspaces/settings/members complete)
-**Overall status:** In development (M1 in progress: Phases 0-4 complete)
+**Current phase:** Phase 7 — next (Phase 6 comparison experience complete)
+**Overall status:** In development (M1 in progress: Phases 0-6 complete; Phase 7 pending)
 

@@ -175,8 +175,4 @@ export const documentHandlers = [
   http.get(`${API}/workspaces/:workspaceId/documents/:documentId/versions/:versionId/download-url`, () => {
     return ok({ downloadUrl: "https://storage.local/download/test" });
   }),
-
-  http.get(`${API}/workspaces/:workspaceId/comparisons`, () => {
-    return okPaginated<ComparisonRunDto>([mockComparison], 1, 20, 1);
-  }),
 ];
