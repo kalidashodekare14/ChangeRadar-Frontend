@@ -78,19 +78,19 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 **Goal:** Foundation before business features. (§4, §10)
 
-- [ ] Feature + layer folder structure (§4) with dependency-boundary lint rules.
-- [ ] Root layout, global CSS, Tailwind configuration.
-- [ ] Design tokens incl. diff and severity colors (contrast checked).
-- [ ] shadcn/ui setup and primitives (Button, Input, Form, Dialog, AlertDialog, DropdownMenu, Select, Tabs, Badge, Card, Skeleton, Table, Tooltip, Sheet, Toast).
-- [ ] Light, Dark and System theme support.
-- [ ] Typography and spacing conventions; fonts via `next/font`.
-- [ ] Shared components: EmptyState, ErrorState, LoadingSkeleton, ConfirmDialog, StatusBadge, SeverityBadge, CategoryBadge, PageHeader.
-- [ ] Layout components (AuthLayout, MarketingLayout, AppShell skeleton).
-- [ ] Shared types and utilities; import aliases.
-- [ ] Error and loading UI conventions (`error.tsx`, `not-found.tsx`).
-- [ ] Responsive layout conventions.
-- [ ] Redux store with `uiSlice`.
-- [ ] Document frontend coding standards.
+- [x] Feature + layer folder structure (§4) created under `src/` (`app`, `features`, `ui`, `shared`, `layouts`, `lib`, `hooks`, `store`, `types`, `styles`, `test`); dependency-boundary lint rules not yet automated (conventions to be enforced in review/CI follow-up).
+- [x] Root layout, global CSS (`src/styles/globals.css`), Tailwind configuration (token mapping + content paths).
+- [x] Design tokens implemented from `docs/SETUP_DECISIONS.md` A2 (Light/Dark CSS vars + Tailwind theme: surfaces/actions, `diff-*`, `status-*`, `severity-*`); A2 marked finalized in setup decisions.
+- [x] shadcn/ui setup and primitives initialized (`components.json`, `src/ui/*`: Button, Input, Dialog, AlertDialog, DropdownMenu, Select, Tabs, Badge, Card, Skeleton, Table, Tooltip, Sheet); **Toast via `sonner`** wired globally (`Toaster` in `Providers`). (Form/Label omitted for now due to RHF v7.93 typegen mismatch; can be added later.)
+- [x] Light, Dark and System theme support via `next-themes` (`Providers` + `suppressHydrationWarning`).
+- [x] Typography and spacing conventions; fonts via `next/font` (Inter, `font-sans`).
+- [x] Shared components: `EmptyState`, `ErrorState`, `LoadingSkeleton`, `ConfirmDialog`, `StatusBadge`, `SeverityBadge`, `CategoryBadge`, `PageHeader` (tokenized, non-color-only markers).
+- [x] Layout components: `AuthLayout`, `MarketingLayout`, `AppShell` skeleton.
+- [x] Shared types/utilities baseline (`src/lib/utils.ts`, `@/*` path alias) and import conventions established by structure.
+- [x] Error and loading UI conventions (`src/app/error.tsx`, `src/app/not-found.tsx`).
+- [x] Responsive layout conventions (baseline breakpoints in shells/components).
+- [x] Redux store with `uiSlice` (`store/`, typed hooks, `Providers` wired).
+- [x] Document frontend coding standards (concise notes in `docs/SETUP_DECISIONS.md` §A5).
 
 **Acceptance criteria:** clear folder boundaries; reusable shared components; theme switching works; no circular dependencies; lint and typecheck pass.
 
