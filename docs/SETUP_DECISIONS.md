@@ -267,3 +267,26 @@ Target: `https://changeradar-backend.onrender.com` (HTTPS). No tokens/cookies lo
 - **V2.4 `GET /api/v1/auth/me` without session** — **PASS** (HTTP 401). Error envelope: `UNAUTHENTICATED`.
 
 **Assessment:** Live backend CSRF/auth error behavior matches the contract shapes used by Phase 2 baseApi (envelope fields, errorCode/status, cookie attributes). No contract discrepancies observed. Cold-start latency was tolerated by 60s request timeout during verification.
+## Phase 3  Authentication and Account Management (implemented)
+
+### A7. Phase 3 implementation notes
+- **Routes added:** /login, /register (guest-only, (auth) layout), /account and /workspaces placeholder (authenticated (app) layout guarded by /auth/me).
+- **Route protection:** src/middleware.ts performs preliminary cookie-presence checks only (cr_access) via pure helpers in src/lib/auth/routeProtection.ts; redirects unauthenticated protected routes to /login?next=<safe relative path> and guest-only routes to safe 
+ext or /workspaces. Backend auth remains authoritative.
+- **Auth API/endpoints:** Extended RTK Query endpoint injection (src/lib/api/endpoints/auth.ts, re-exported via src/features/auth/api.ts) with demo, getSessions, evokeSession, evokeOtherSessions, updateProfile (PATCH /users/me), and changePassword (POST /users/me/password).
+- **Forms:** RHF + Zod schemas in src/features/auth/schemas.ts; reusable src/shared/FormField.tsx + FormRootError; server 422 field errors mapped via src/lib/api/formErrors.ts.
+- **Safe next:** reused getSafeNextPath / esolvePostAuthRedirect (relative paths only; rejects auth/invite loops and external URLs).
+- **Demo:** DemoButton renders only when NEXT_PUBLIC_DEMO_ENABLED=true; calls POST /auth/demo and redirects to /w/{workspaceId}/comparisons/{comparisonId}.
+- **Account:** profile name update, password change (clears fields on success), active sessions list, revoke one session (ConfirmDialog), sign out other devices (ConfirmDialog), logout via account menu.
+- **Dependency note:** eact-hook-form pinned to installed 7.53.2 and @hookform/resolvers to 3.9.1 during Phase 3 to resolve broken 7.93.0 type package in this environment; @testing-library/dom added for RTL 16 peer compatibility.
+
+### V3  Phase 3 live verification (Render) (2026-12-06)
+Target: https://changeradar-backend.onrender.com (HTTPS). No persistent test users created; no demo/register mutation executed.
+
+- **V3.1 GET /api/v1/health**  PASS (HTTP 200), envelope success:true, data.status:"ok".
+- **V3.2 GET /api/v1/auth/csrf**  PASS (HTTP 200). Returned csrfToken; Set-Cookie included cr_csrf=...; Secure; SameSite=Lax; Path=/ (not HttpOnly).
+- **V3.3 POST /api/v1/auth/login invalid credentials with valid CSRF**  PASS (HTTP 401). Error envelope: INVALID_CREDENTIALS, includes correlationId, 	imestamp, path.
+- **V3.4 GET /api/v1/auth/me without session**  PASS (HTTP 401). Error envelope: UNAUTHENTICATED.
+- **V3.5 GET /api/v1/auth/sessions without session**  PASS (HTTP 401). Error envelope: UNAUTHENTICATED.
+
+**Assessment:** Live backend auth/CSRF/error-envelope behavior matches the contract shapes used by Phase 3 UI. No contract discrepancies observed. Demo endpoint was not invoked during live verification (safe/no-data-creation check).

@@ -92,3 +92,26 @@ export type PublicUser = {
   name: string;
   email: string;
 };
+
+export type AuthSession = {
+  id: string;
+  userAgent: string | null;
+  expiresAt: string;
+  lastUsedAt: string | null;
+  createdAt: string;
+};
+
+export type DemoAuthResponse = {
+  user: PublicUser;
+  workspaceId: string;
+  comparisonId: string;
+};
+
+export type UpdateProfilePayload = {
+  name: string;
+};
+
+export type ChangePasswordPayload = {
+  currentPassword: string;
+  newPassword: string;
+};

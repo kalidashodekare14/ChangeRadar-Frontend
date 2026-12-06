@@ -121,19 +121,19 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ### Phase 3 — Authentication and Account Management
 
-- [ ] Registration page.
-- [ ] Login page.
-- [ ] "Try demo" button, shown only when `NEXT_PUBLIC_DEMO_ENABLED=true`; built against the MSW mock until backend Phase 11; redirects to `/w/{workspaceId}/comparisons/{comparisonId}`.
-- [ ] Logout.
-- [ ] Session restoration (`/auth/me`).
-- [ ] Authenticated route protection (route-protection file: preliminary check on `cr_access`; layout check through `/auth/me`).
-- [ ] Guest-only route handling.
-- [ ] Safe `next` redirect (relative paths only), honoured by `/login` and `/register`; a last-used workspace that answers 404 falls back to `/workspaces`.
-- [ ] Account profile page and profile editing.
-- [ ] Password change.
-- [ ] Active sessions list, revoke one, sign out other devices.
-- [ ] Authentication loading and failure states.
-- [ ] Tests: validation, `INVALID_CREDENTIALS`, `EMAIL_TAKEN`, redirects; first login with no CSRF cookie succeeds (token bootstrap); `/register` keeps `next`.
+- [x] Registration page.
+- [x] Login page.
+- [x] "Try demo" button, shown only when `NEXT_PUBLIC_DEMO_ENABLED=true`; built against the MSW mock until backend Phase 11; redirects to `/w/{workspaceId}/comparisons/{comparisonId}`.
+- [x] Logout.
+- [x] Session restoration (`/auth/me`).
+- [x] Authenticated route protection (route-protection file: preliminary check on `cr_access`; layout check through `/auth/me`).
+- [x] Guest-only route handling.
+- [x] Safe `next` redirect (relative paths only), honoured by `/login` and `/register`; a last-used workspace that answers 404 falls back to `/workspaces`.
+- [x] Account profile page and profile editing.
+- [x] Password change.
+- [x] Active sessions list, revoke one, sign out other devices.
+- [x] Authentication loading and failure states.
+- [x] Tests: validation, `INVALID_CREDENTIALS`, `EMAIL_TAKEN`, redirects; first login with no CSRF cookie succeeds (token bootstrap); `/register` keeps `next`.
 - [-] Google OAuth entry point — **Deferred** (Future F1).
 - [-] Email verification flow — **Deferred** (Future F1).
 - [-] Forgot-password page and reset flow — **Deferred** (Future F1).
