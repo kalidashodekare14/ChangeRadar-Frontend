@@ -149,6 +149,22 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     updatedAt: NOW,
   });
 
+  const setAuthCookie = async () => {
+    await page.context().addCookies([
+      { name: "cr_access", value: "e2e-access", url: "http://localhost:3100" },
+    ]);
+  };
+  const clearAuthCookie = async () => {
+    await page.context().addCookies([
+      { name: "cr_access", value: "", url: "http://localhost:3100", expires: 0 },
+    ]);
+  };
+  if (state.authed) {
+    await setAuthCookie();
+  } else {
+    await clearAuthCookie();
+  }
+
   await page.route("**/api/v1/**", async (route) => {
     const req = route.request();
     const url = new URL(req.url());
@@ -166,15 +182,18 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     }
     if (path === "/auth/login" && method === "POST") {
       state.authed = true;
+      await setAuthCookie();
       return json(route, 200, ok({ user: { ...user, id: "u_owner", email: "owner@example.com", name: "Owner User" } }));
     }
     if (path === "/auth/register" && method === "POST") {
       state.authed = true;
+      await setAuthCookie();
       const body = req.postDataJSON() as any;
       return json(route, 201, ok({ user: { ...user, name: body?.name || user.name, email: body?.email || user.email } }));
     }
     if (path === "/auth/logout" && method === "POST") {
       state.authed = false;
+      await clearAuthCookie();
       return json(route, 200, ok({ message: "Logged out" }));
     }
     if (path === "/auth/refresh" && method === "POST") {
@@ -185,6 +204,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
       if (!state.demoEnabled) return json(route, 404, err(404, "NOT_FOUND", "Not found."));
       state.authed = true;
       state.role = "OWNER";
+      await setAuthCookie();
       return json(route, 200, ok({ workspaceId: "ws_1", comparisonId: "cmp_1" }));
     }
 
