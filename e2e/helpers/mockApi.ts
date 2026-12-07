@@ -11,13 +11,26 @@ const NOW = "2026-12-06T12:00:00.000Z";
 function permissionsFor(role: Role): string[] {
   const common = ["workspace:read", "document:read", "comparison:read", "review:read", "ai:read"];
   if (role === "VIEWER") return common;
-  if (role === "MEMBER") return [...common, "document:create", "document:update", "document:delete:own", "version:upload", "comparison:create", "review:update", "ai:run"];
+  if (role === "MEMBER")
+    return [
+      ...common,
+      "document:write",
+      "document:create",
+      "document:update",
+      "document:delete:own",
+      "version:upload",
+      "comparison:create",
+      "review:update",
+      "ai:run",
+    ];
   if (role === "ADMIN")
     return [
       ...common,
+      "document:write",
       "document:create",
       "document:update",
       "document:delete",
+      "document:delete:own",
       "version:upload",
       "comparison:create",
       "review:update",
@@ -32,9 +45,11 @@ function permissionsFor(role: Role): string[] {
     ];
   return [
     ...common,
+    "document:write",
     "document:create",
     "document:update",
     "document:delete",
+    "document:delete:own",
     "version:upload",
     "comparison:create",
     "review:update",
