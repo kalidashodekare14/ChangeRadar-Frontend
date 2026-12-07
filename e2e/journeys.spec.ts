@@ -25,7 +25,7 @@ test.describe("Critical journeys", () => {
     await page.goto("/register");
     await page.getByLabel("Name").fill("Test Owner");
     await page.getByLabel("Email").fill("owner@example.com");
-    await page.getByLabel("Password", { exact: true }).fill("Password123!");
+    await page.getByLabel("Password").fill("Password123!");
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/workspaces/);
 
@@ -36,7 +36,7 @@ test.describe("Critical journeys", () => {
     // Create document
     await page.getByRole("link", { name: "Documents" }).click();
     await expect(page).toHaveURL(/\/w\/ws_1\/documents/);
-    await page.getByRole("button", { name: "Create document" }).first().click();
+    await page.getByRole("button", { name: "New document" }).click();
     const createDialog = page.getByRole("dialog", { name: "Create document" });
     await createDialog.getByLabel("Title").fill("New Doc");
     await createDialog.getByRole("button", { name: "Create document" }).click();
@@ -68,7 +68,7 @@ test.describe("Critical journeys", () => {
     await page.getByRole("button", { name: "Try demo" }).click();
     await expect(page).toHaveURL(/\/w\/ws_1\/comparisons\/cmp_1/);
 
-    await expect(page.getByText("Comparison")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Comparison/ })).toBeVisible();
     await expect(page.getByText("Change 1 summary").first()).toBeVisible();
 
     // Run AI (mock returns completed analysis)
@@ -99,7 +99,7 @@ test.describe("Critical journeys", () => {
 
     await page.goto("/w/ws_1/documents");
     await expect(page.getByText("Master Service Agreement")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Create document" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "New document" })).toHaveCount(0);
 
     await page.goto("/w/ws_1/comparisons/cmp_1");
     await expect(page.getByText("Change 1 summary").first()).toBeVisible();
@@ -163,7 +163,7 @@ test.describe("Critical journeys", () => {
     await installMockApi(page, { authenticated: true, role: "OWNER", comparisonStatus: "COMPLETED", comparisonChangesTotal: 5000, aiRunState: "COMPLETED" });
 
     await page.goto("/w/ws_1/comparisons/cmp_1?change=chg_4200");
-    await expect(page.getByText("Comparison")).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Comparison/ })).toBeVisible();
     // Deep-linked change should be loaded/selected (sparse paging jump)
     await expect(page.getByText("Change 4200 summary").first()).toBeVisible({ timeout: 15_000 });
 

@@ -1,7 +1,7 @@
 import type { Page, Route } from "@playwright/test";
 
 type Role = "OWNER" | "ADMIN" | "MEMBER" | "VIEWER";
-type ChangeType = "ADDED" | "REMOVED" | "MODIFIED" | "STRUCTURAL";
+// (types aligned with src/features/comparisons/types.ts)
 
 type MockUser = { id: string; name: string; email: string; isActive: boolean; createdAt: string; updatedAt: string };
 type Workspace = { id: string; name: string; myRole: Role; permissions: string[]; aiEnabled: boolean; createdAt: string; updatedAt: string };
@@ -37,29 +37,28 @@ function json(route: Route, status: number, body: unknown) {
 }
 
 function makeChanges(total: number) {
-  const types: ChangeType[] = ["MODIFIED", "ADDED", "REMOVED", "STRUCTURAL"];
+  const categories: Array<"MODIFIED" | "ADDED" | "REMOVED" | "STRUCTURAL"> = ["MODIFIED", "ADDED", "REMOVED", "STRUCTURAL"];
   return Array.from({ length: total }, (_, i) => {
     const n = i + 1;
-    const changeType = types[i % types.length];
+    const category = categories[i % categories.length];
     return {
       id: `chg_${n}`,
-      comparisonId: "cmp_1",
-      changeType,
-      category: changeType === "STRUCTURAL" ? "STRUCTURAL" : "CONTENT",
-      summary: `Change ${n} summary`,
-      oldLocation: { blockId: `old_${n}`, pageNumber: Math.floor(i / 10) + 1, sectionPath: ["Doc", "Section"] },
-      newLocation: { blockId: `new_${n}`, pageNumber: Math.floor(i / 10) + 1, sectionPath: ["Doc", "Section"] },
-      oldContent: changeType === "ADDED" ? null : `Old content ${n}`,
-      newContent: changeType === "REMOVED" ? null : `New content ${n}`,
-      diffPreview: { before: `Old ${n}`, after: `New ${n}`, markers: [] },
-      confidence: 0.9,
-      sortOrder: n,
-      isReviewed: false,
-      reviewStatus: "UNREVIEWED",
-      reviewNote: null,
-      reviewedBy: null,
-      reviewedAt: null,
-      aiInsight: n <= 3 ? { id: `ins_${n}`, changeId: `chg_${n}`, analysisId: "ai_1", type: "EXPLANATION", title: `Insight ${n}`, content: `Potential impact for change ${n}.`, severity: n === 1 ? "HIGH" : "MEDIUM", confidence: 0.82, isUncertain: n === 3, evidence: { changeId: `chg_${n}` }, model: "fake", promptVersion: "v1", createdAt: NOW } : null,
+      sequenceNumber: n,
+      category,
+      severity: n % 3 === 0 ? "HIGH" : "MEDIUM",
+      oldText: category === "ADDED" ? null : `Change ${n} summary (old)`,
+      newText: category === "REMOVED" ? null : `Change ${n} summary`,
+      oldLocation: category === "ADDED" ? null : { blockId: `old_${n}`, pageNumber: Math.floor(i / 10) + 1, sectionPath: ["Doc", "Section"] },
+      newLocation: category === "REMOVED" ? null : { blockId: `new_${n}`, pageNumber: Math.floor(i / 10) + 1, sectionPath: ["Doc", "Section"] },
+      metadata: { signals: ["text"], inlineDiff: [{ op: "equal", text: `Change ${n} summary` }], blockType: "paragraph" },
+      evidence: [],
+      review: {
+        status: "UNREVIEWED",
+        note: null,
+        reviewedBy: null,
+        reviewedAt: null,
+        updatedAt: null,
+      },
     };
   });
 }
@@ -106,21 +105,40 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
       ],
     } as Record<string, Array<any>>,
     comparisons: [
-      { id: "cmp_1", workspaceId: "ws_1", documentId: "doc_1", fromVersionId: "ver_1", toVersionId: "ver_2", status: (options.comparisonStatus ?? "COMPLETED") as string, createdBy: "u_owner", createdAt: NOW, completedAt: NOW as string | null, summary: { total: options.comparisonChangesTotal ?? 12, byType: { MODIFIED: Math.ceil((options.comparisonChangesTotal ?? 12) / 2), ADDED: 2, REMOVED: 1, STRUCTURAL: 1 }, byReview: { UNREVIEWED: (options.comparisonChangesTotal ?? 12), REVIEWED: 0, NEEDS_ATTENTION: 0, IGNORED: 0 } as Record<string, number> } as any },
+      {
+        id: "cmp_1",
+        status: (options.comparisonStatus ?? "COMPLETED") as string,
+        errorCode: null,
+        document: { id: "doc_1", title: "Master Service Agreement" },
+        sourceVersion: { id: "ver_1", versionNumber: 1 },
+        targetVersion: { id: "ver_2", versionNumber: 2 },
+        configuration: { ignoreWhitespace: false, ignoreCase: false },
+        createdBy: { id: "u_owner", name: "Owner User" },
+        createdAt: NOW,
+        completedAt: (options.comparisonStatus ?? "COMPLETED") === "COMPLETED" ? NOW : null,
+        summary: {
+          total: options.comparisonChangesTotal ?? 12,
+          byCategory: { MODIFIED: Math.ceil((options.comparisonChangesTotal ?? 12) / 2), ADDED: 2, REMOVED: 1, STRUCTURAL: 1 },
+          bySeverity: { HIGH: 1, MEDIUM: (options.comparisonChangesTotal ?? 12) - 1, LOW: 0, CRITICAL: 0 },
+          byReview: { UNREVIEWED: (options.comparisonChangesTotal ?? 12), REVIEWED: 0, NEEDS_ATTENTION: 0, IGNORED: 0 } as Record<string, number>,
+        },
+      },
     ],
     changes: makeChanges(options.comparisonChangesTotal ?? 12) as Array<any>,
     aiAnalysis: {
       id: "ai_1",
-      comparisonId: "cmp_1",
       status: (options.aiRunState ?? "COMPLETED") as string,
+      errorCode: null as string | null,
       provider: "fake",
       model: "fake-model",
-      promptVersion: "v1",
-      coverage: { analyzedChanges: 3, totalChanges: options.comparisonChangesTotal ?? 12 },
-      summary: "AI summary: key contractual terms changed.",
-      errorMessage: null as string | null,
       createdAt: NOW,
-      completedAt: NOW as string | null,
+      analyzedChangeCount: 3,
+      totalChangeCount: options.comparisonChangesTotal ?? 12,
+      summary: { title: "AI summary", content: "Key contractual terms changed." },
+      insights: [
+        { id: "ins_1", changeId: "chg_1", type: "EXPLANATION", title: "Insight 1", content: "Potential impact for change 1.", severity: "HIGH", confidenceScore: 0.82, isUncertain: false, evidenceReferences: { changeIds: ["chg_1"], evidenceIds: [] } },
+        { id: "ins_2", changeId: "chg_2", type: "RISK", title: "Insight 2", content: "Potential impact for change 2.", severity: "MEDIUM", confidenceScore: 0.7, isUncertain: false, evidenceReferences: { changeIds: ["chg_2"], evidenceIds: [] } },
+      ],
     },
   };
 
@@ -230,12 +248,12 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
 
     // Members
     if (path === "/workspaces/ws_1/members" && method === "GET") {
-      return json(route, 200, ok({ items: state.members, meta: { page: 1, limit: 20, total: state.members.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+      return json(route, 200, ok(state.members));
     }
 
     // Invitations
     if (path === "/workspaces/ws_1/invitations" && method === "GET") {
-      return json(route, 200, ok({ items: state.invitations, meta: { page: 1, limit: 20, total: state.invitations.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+      return json(route, 200, ok(state.invitations));
     }
     if (path === "/workspaces/ws_1/invitations" && method === "POST") {
       const body = req.postDataJSON() as any;
@@ -261,7 +279,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     // Documents
     if (path === "/workspaces/ws_1/documents" && method === "GET") {
       const items = state.documents;
-      return json(route, 200, ok({ items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+      return json(route, 200, ok({ data: items, meta: { page: 1, pageSize: 20, total: items.length, totalPages: 1, hasNext: false, hasPrev: false } }));
     }
     if (path === "/workspaces/ws_1/documents" && method === "POST") {
       const body = req.postDataJSON() as any;
@@ -275,7 +293,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     }
     if (path === "/workspaces/ws_1/documents/doc_1/versions" && method === "GET") {
       const items = state.versionsByDoc["doc_1"] || [];
-      return json(route, 200, ok({ items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+      return json(route, 200, ok({ data: items, meta: { page: 1, pageSize: 20, total: items.length, totalPages: 1, hasNext: false, hasPrev: false } }));
     }
     if (/^\/workspaces\/ws_1\/documents\/doc_1\/versions\/ver_1\/content$/.test(path) && method === "GET") {
       return json(route, 200, ok({ versionId: "ver_1", blocks: [{ id: "old_1", type: "paragraph", text: "Old content 1", pageNumber: 1, sectionPath: ["Doc"] }] }));
@@ -287,8 +305,8 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     // Comparisons
     if (path === "/workspaces/ws_1/comparisons" && method === "GET") {
       const docId = url.searchParams.get("documentId");
-      const items = state.comparisons.filter((c) => !docId || c.documentId === docId);
-      return json(route, 200, ok({ items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1, hasNextPage: false, hasPreviousPage: false } }));
+      const items = state.comparisons.filter((c) => !docId || c.document?.id === docId);
+      return json(route, 200, ok({ data: items, meta: { page: 1, pageSize: 20, total: items.length, totalPages: 1, hasNext: false, hasPrev: false } }));
     }
     if (path === "/workspaces/ws_1/comparisons" && method === "POST") {
       const created = { ...state.comparisons[0], id: "cmp_1", status: state.comparisonStatus, summary: { ...state.comparisons[0].summary, total: state.comparisonChangesTotal } };
@@ -303,19 +321,21 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     const changesListMatch = path.match(/^\/workspaces\/ws_1\/comparisons\/(cmp_[^/]+)\/changes$/);
     if (changesListMatch && method === "GET") {
       const pageNum = Number(url.searchParams.get("page") || "1");
-      const limit = Number(url.searchParams.get("limit") || "50");
-      const changeType = url.searchParams.get("changeType");
+      const limit = Number(url.searchParams.get("limit") || url.searchParams.get("pageSize") || "50");
+      const category = url.searchParams.get("category") || url.searchParams.get("changeType");
       const reviewStatus = url.searchParams.get("reviewStatus");
+      const severity = url.searchParams.get("severity");
       let items = [...state.changes];
-      if (changeType) items = items.filter((c) => c.changeType === changeType);
-      if (reviewStatus) items = items.filter((c) => c.reviewStatus === reviewStatus);
+      if (category) items = items.filter((c) => c.category === category);
+      if (reviewStatus) items = items.filter((c) => (c.review?.status || "UNREVIEWED") === reviewStatus);
+      if (severity) items = items.filter((c) => c.severity === severity);
       const total = items.length;
       const start = (pageNum - 1) * limit;
       const paged = items.slice(start, start + limit);
       return json(route, 200, ok({
-        items: paged,
-        meta: { page: pageNum, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasNextPage: start + limit < total, hasPreviousPage: pageNum > 1 },
-        filters: { changeType: changeType || null, reviewStatus: reviewStatus || null },
+        data: paged,
+        meta: { page: pageNum, pageSize: limit, total, totalPages: Math.max(1, Math.ceil(total / limit)), hasNext: start + limit < total, hasPrev: pageNum > 1 },
+        filters: { category: category || null, reviewStatus: reviewStatus || null, severity: severity || null },
       }));
     }
     // Change detail
@@ -323,21 +343,41 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     if (changeMatch && method === "GET") {
       const change = state.changes.find((c) => c.id === changeMatch[2]);
       if (!change) return json(route, 404, err(404, "NOT_FOUND", "Not found."));
-      const changeType = url.searchParams.get("changeType");
+      const category = url.searchParams.get("category") || url.searchParams.get("changeType");
       const reviewStatus = url.searchParams.get("reviewStatus");
+      const severity = url.searchParams.get("severity");
       let filtered = [...state.changes];
-      if (changeType) filtered = filtered.filter((c) => c.changeType === changeType);
-      if (reviewStatus) filtered = filtered.filter((c) => c.reviewStatus === reviewStatus);
+      if (category) filtered = filtered.filter((c) => c.category === category);
+      if (reviewStatus) filtered = filtered.filter((c) => (c.review?.status || "UNREVIEWED") === reviewStatus);
+      if (severity) filtered = filtered.filter((c) => c.severity === severity);
       const indexInFilter = filtered.findIndex((c) => c.id === change.id);
       return json(route, 200, ok({ ...change, indexInFilter }));
     }
     // Review update
     if (changeMatch && method === "PATCH") {
       const body = req.postDataJSON() as any;
-      state.changes = state.changes.map((c) => c.id === changeMatch[2] ? { ...c, reviewStatus: body?.reviewStatus || c.reviewStatus, reviewNote: body?.reviewNote ?? c.reviewNote, isReviewed: body?.reviewStatus && body.reviewStatus !== "UNREVIEWED", reviewedBy: "u_owner", reviewedAt: NOW } : c);
+      const nextStatus = body?.status || body?.reviewStatus || "UNREVIEWED";
+      const nextNote = body?.note ?? body?.reviewNote ?? null;
+      state.changes = state.changes.map((c) =>
+        c.id === changeMatch[2]
+          ? {
+              ...c,
+              review: {
+                status: nextStatus,
+                note: nextNote,
+                reviewedBy: nextStatus === "UNREVIEWED" ? null : { id: "u_owner", name: "Owner User" },
+                reviewedAt: nextStatus === "UNREVIEWED" ? null : NOW,
+                updatedAt: NOW,
+              },
+            }
+          : c,
+      );
       const change = state.changes.find((c) => c.id === changeMatch[2]);
       const counts = { UNREVIEWED: 0, REVIEWED: 0, NEEDS_ATTENTION: 0, IGNORED: 0 } as Record<string, number>;
-      for (const c of state.changes) counts[c.reviewStatus] = (counts[c.reviewStatus] || 0) + 1;
+      for (const c of state.changes) {
+        const st = c.review?.status || "UNREVIEWED";
+        counts[st] = (counts[st] || 0) + 1;
+      }
       state.comparisons[0].summary.byReview = counts as any;
       return json(route, 200, ok(change));
     }
