@@ -341,7 +341,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     }
     if (path === "/workspaces/ws_1/documents/doc_1/versions" && method === "GET") {
       const items = state.versionsByDoc["doc_1"] || [];
-      return json(route, 200, ok({ data: items, meta: { page: 1, pageSize: 20, total: items.length, totalPages: 1, hasNext: false, hasPrev: false } }));
+      return json(route, 200, ok(items));
     }
     if (/^\/workspaces\/ws_1\/documents\/doc_1\/versions\/ver_1\/content$/.test(path) && method === "GET") {
       return json(route, 200, ok({ versionId: "ver_1", blocks: [{ id: "old_1", type: "paragraph", text: "Old content 1", pageNumber: 1, sectionPath: ["Doc"] }] }));
