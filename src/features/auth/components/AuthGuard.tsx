@@ -2,14 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useGetMeQuery } from "@/features/auth/api";
+import { isApiError } from "@/lib/api/errors";
 import { LoadingSkeleton } from "@/shared/LoadingSkeleton";
 import { ErrorState } from "@/shared/ErrorState";
 
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { data: user, isLoading, isError, refetch } = useGetMeQuery();
+  const router = useRouter();
+  const { data: user, isLoading, isError, error, refetch } = useGetMeQuery();
   const [nextPath, setNextPath] = React.useState(pathname || "/workspaces");
 
   React.useEffect(() => {
@@ -17,6 +19,15 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
     const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
     setNextPath(current || pathname || "/workspaces");
   }, [pathname]);
+
+  const isUnauthenticated =
+    isError && isApiError(error) && (error.errorCode === "UNAUTHENTICATED" || error.statusCode === 401);
+
+  React.useEffect(() => {
+    if (isUnauthenticated) {
+      router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
+    }
+  }, [isUnauthenticated, nextPath, router]);
 
   if (isLoading) {
     return (

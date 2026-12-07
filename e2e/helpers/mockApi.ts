@@ -208,9 +208,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     ]);
   };
   const clearAuthCookie = async () => {
-    await page.context().addCookies([
-      { name: "cr_access", value: "", url: "http://localhost:3100", expires: 0 },
-    ]);
+    await page.context().clearCookies();
   };
   if (state.authed) {
     await setAuthCookie();
