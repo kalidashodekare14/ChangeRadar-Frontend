@@ -42,6 +42,7 @@ test.describe("Critical journeys", () => {
     await createDialog.getByLabel("Title").fill("New Doc");
     await createDialog.getByRole("button", { name: "Create document" }).click();
     await expect(page.getByText("New Doc").first()).toBeVisible();
+    await page.waitForLoadState("networkidle").catch(() => {});
 
     // Open seeded document with two ready versions and compare
     await page.getByRole("link", { name: "Master Service Agreement" }).click();
