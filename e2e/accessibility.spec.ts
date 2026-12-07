@@ -23,6 +23,8 @@ test.describe("Accessibility (axe) - main routes", () => {
     await expect(page.getByRole("heading", { name: "Create account" })).toBeVisible();
     await expectNoSeriousOrCriticalViolations(page, "register");
 
+    // Invite acceptance requires authentication (page redirects to login when signed out).
+    await installMockApi(page, { authenticated: true, role: "MEMBER", inviteStatus: "PENDING", inviteEmailMatches: true });
     await page.goto("/invite/tok_123");
     await expect(page.getByText("Acme Workspace").first()).toBeVisible();
     await expectNoSeriousOrCriticalViolations(page, "invite");

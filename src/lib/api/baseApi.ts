@@ -157,6 +157,10 @@ function isRefreshRequest(args: QueryArgs): boolean {
   return getUrl(args) === REFRESH_PATH;
 }
 
+function isAuthMeRequest(args: QueryArgs): boolean {
+  return getUrl(args) === "/auth/me";
+}
+
 function isCsrfBootstrapRequest(args: QueryArgs): boolean {
   return getUrl(args) === CSRF_BOOTSTRAP_PATH;
 }
@@ -306,6 +310,11 @@ const baseQueryWithReauth: BaseQueryFn<QueryArgs, unknown, ApiError> = async (
   // 401 handling
   if (normalized.statusCode === 401) {
     if (normalized.errorCode === "UNAUTHENTICATED") {
+      // Session probe can return UNAUTHENTICATED on public pages (e.g. invite preview).
+      // Let callers decide; global redirect here breaks public routes.
+      if (isAuthMeRequest(args)) {
+        return { error: normalized };
+      }
       dispatchResetApiState(api);
       handleAuthFailure("UNAUTHENTICATED");
       return { error: normalized };
