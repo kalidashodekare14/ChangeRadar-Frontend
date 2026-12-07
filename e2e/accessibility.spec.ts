@@ -24,7 +24,7 @@ test.describe("Accessibility (axe) - main routes", () => {
     await expectNoSeriousOrCriticalViolations(page, "register");
 
     await page.goto("/invite/tok_123");
-    await expect(page.getByText("Acme Workspace")).toBeVisible();
+    await expect(page.getByText("Acme Workspace").first()).toBeVisible();
     await expectNoSeriousOrCriticalViolations(page, "invite");
   });
 
@@ -32,7 +32,7 @@ test.describe("Accessibility (axe) - main routes", () => {
     await installMockApi(page, { authenticated: true, role: "OWNER", comparisonStatus: "COMPLETED", comparisonChangesTotal: 12, aiRunState: "COMPLETED" });
 
     await page.goto("/workspaces");
-    await expect(page.getByText("Acme Workspace")).toBeVisible();
+    await expect(page.getByText("Acme Workspace").first()).toBeVisible();
     await expectNoSeriousOrCriticalViolations(page, "workspaces");
 
     await page.goto("/account");

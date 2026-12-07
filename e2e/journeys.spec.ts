@@ -35,7 +35,7 @@ test.describe("Critical journeys", () => {
     await expect(page).toHaveURL(/\/w\/ws_1/);
 
     // Create document
-    await page.getByRole("link", { name: "Documents" }).click();
+    await page.getByRole("link", { name: "Documents" }).first().click();
     await expect(page).toHaveURL(/\/w\/ws_1\/documents/);
     await page.getByRole("button", { name: "New document" }).click();
     const createDialog = page.getByRole("dialog", { name: "Create document" });
