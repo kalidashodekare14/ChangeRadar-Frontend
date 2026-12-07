@@ -146,12 +146,12 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
       { id: "inv_1", workspaceId: "ws_1", email: "invitee@example.com", role: "MEMBER", status: "PENDING" as string, expiresAt: "2026-12-20T12:00:00.000Z", invitedBy: "u_owner", createdAt: NOW, revokedAt: null as string | null, acceptedAt: null as string | null, inviteUrl: undefined as string | undefined },
     ] as Array<any>,
     documents: [
-      { id: "doc_1", workspaceId: "ws_1", title: "Master Service Agreement", status: "ACTIVE", createdBy: { id: "u_owner", name: "Owner User" }, createdAt: NOW, updatedAt: NOW, latestVersion: { id: "ver_2", versionNumber: 2, processingStatus: "READY" } as { id: string; versionNumber: number; processingStatus: string } | null },
+      { id: "doc_1", workspaceId: "ws_1", title: "Master Service Agreement", status: "ACTIVE", createdBy: { id: "u_owner", name: "Owner User" }, createdAt: NOW, updatedAt: NOW, latestVersion: { id: "ver_2", versionNumber: 2, processingStatus: "COMPLETED" } as { id: string; versionNumber: number; processingStatus: string } | null },
     ],
     versionsByDoc: {
       doc_1: [
-        { id: "ver_2", documentId: "doc_1", versionNumber: 2, fileName: "msa-v2.pdf", mimeType: "application/pdf", sizeBytes: 1200, status: "READY", processingStatus: "READY", uploadedBy: "u_owner", createdAt: NOW },
-        { id: "ver_1", documentId: "doc_1", versionNumber: 1, fileName: "msa-v1.pdf", mimeType: "application/pdf", sizeBytes: 1100, status: "READY", processingStatus: "READY", uploadedBy: "u_owner", createdAt: NOW },
+        { id: "ver_2", versionNumber: 2, originalFilename: "msa-v2.pdf", mimeType: "application/pdf", fileSize: 1200, processingStatus: "COMPLETED", errorCode: null, uploadedBy: { id: "u_owner", name: "Owner User" }, createdAt: NOW },
+        { id: "ver_1", versionNumber: 1, originalFilename: "msa-v1.pdf", mimeType: "application/pdf", fileSize: 1100, processingStatus: "COMPLETED", errorCode: null, uploadedBy: { id: "u_owner", name: "Owner User" }, createdAt: NOW },
       ],
     } as Record<string, Array<any>>,
     comparisons: [
@@ -336,12 +336,15 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
       state.versionsByDoc["doc_new"] = [];
       return json(route, 201, ok(doc));
     }
-    if (path === "/workspaces/ws_1/documents/doc_1" && method === "GET") {
-      return json(route, 200, ok(state.documents[0]));
+    const documentMatch = path.match(/^\/workspaces\/ws_1\/documents\/(doc_[^/]+)$/);
+    if (documentMatch && method === "GET") {
+      const doc = state.documents.find((d) => d.id === documentMatch[1]);
+      if (!doc) return json(route, 404, err(404, "DOCUMENT_NOT_FOUND", "Document not found."));
+      return json(route, 200, ok(doc));
     }
-    if (path === "/workspaces/ws_1/documents/doc_1/versions" && method === "GET") {
-      const items = state.versionsByDoc["doc_1"] || [];
-      return json(route, 200, ok(items));
+    const documentVersionsMatch = path.match(/^\/workspaces\/ws_1\/documents\/(doc_[^/]+)\/versions$/);
+    if (documentVersionsMatch && method === "GET") {
+      return json(route, 200, ok(state.versionsByDoc[documentVersionsMatch[1]] || []));
     }
     if (/^\/workspaces\/ws_1\/documents\/doc_1\/versions\/ver_1\/content$/.test(path) && method === "GET") {
       return json(route, 200, ok({ versionId: "ver_1", blocks: [{ id: "old_1", type: "paragraph", text: "Old content 1", pageNumber: 1, sectionPath: ["Doc"] }] }));

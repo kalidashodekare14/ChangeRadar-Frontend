@@ -41,8 +41,11 @@ test.describe("Critical journeys", () => {
     const createDialog = page.getByRole("dialog", { name: "Create document" });
     await createDialog.getByLabel("Title").fill("New Doc");
     await createDialog.getByRole("button", { name: "Create document" }).click();
-    await expect(page.getByText("New Doc").first()).toBeVisible();
-    await page.waitForLoadState("networkidle").catch(() => {});
+
+    // Creating a document opens its detail page; return to the list to open the seeded document.
+    await expect(page).toHaveURL(/\/w\/ws_1\/documents\/doc_new/);
+    await page.goto("/w/ws_1/documents");
+    await expect(page.getByRole("link", { name: "New Doc" })).toBeVisible();
 
     // Open seeded document with two ready versions and compare
     await page.getByRole("link", { name: "Master Service Agreement" }).click();
@@ -59,7 +62,8 @@ test.describe("Critical journeys", () => {
     await expect(page).toHaveURL(/\/w\/ws_1\/comparisons\/cmp_1/);
     await expect(page.getByText("Change 1 summary").first()).toBeVisible();
 
-    // Review a change
+    // Review a change (select it first so the review controls render)
+    await page.getByRole("button", { name: /Change 1 summary/ }).first().click();
     await page.getByRole("button", { name: "Needs attention" }).first().click();
     await expect(page.getByText(/Needs attention/i).first()).toBeVisible();
   });
