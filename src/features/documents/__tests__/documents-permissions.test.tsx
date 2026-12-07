@@ -56,4 +56,23 @@ describe("Documents permissions", () => {
     await screen.findByText("Supplier Agreement");
     expect(screen.queryByRole("button", { name: /new document/i })).not.toBeInTheDocument();
   });
+
+  it("explains the view-only empty state when user cannot write documents", async () => {
+    server.use(
+      http.get("*/api/v1/workspaces/:workspaceId/documents", () =>
+        ok({
+          data: [],
+          meta: { page: 1, pageSize: 20, total: 0, totalPages: 1, hasNext: false, hasPrev: false },
+        }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText("No documents yet")).toBeInTheDocument();
+    expect(
+      screen.getByText(/documents will appear here once someone with write access uploads one/i),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /create document/i })).not.toBeInTheDocument();
+  });
 });

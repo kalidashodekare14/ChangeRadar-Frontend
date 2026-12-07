@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/msw/server";
 import { makeStore } from "@/store/store";
 import { installRelativeFetchPatch } from "@/test/requestPatch";
+import { err } from "@/test/msw/handlers/auth";
 import ComparisonDetailPage from "@/app/(app)/w/[workspaceId]/comparisons/[comparisonId]/page";
 
 installRelativeFetchPatch();
@@ -151,6 +152,25 @@ describe("Comparison viewer", () => {
     const last = String(replaceMock.mock.calls.at(-1)?.[0] ?? "");
     expect(last).not.toContain("change=chg-2");
     expect(await screen.findByText(/not in the current filter results/i)).toBeInTheDocument();
+  });
+
+  it("shows an error state when the comparison cannot be loaded", async () => {
+    server.use(
+      http.get("*/api/v1/workspaces/:workspaceId/comparisons/:runId", () =>
+        err({
+          status: 404,
+          errorCode: "COMPARISON_NOT_FOUND",
+          message: "Comparison not found.",
+          path: "/api/v1/workspaces/ws-1/comparisons/cmp-1",
+        }),
+      ),
+    );
+
+    renderPage();
+
+    expect(await screen.findByText("Could not load comparison")).toBeInTheDocument();
+    expect(screen.getByText("Comparison not found.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
 

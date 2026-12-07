@@ -19,7 +19,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ui/tabs";
 import { cn } from "@/lib/utils";
 import { getApiErrorMessage } from "@/lib/api/formErrors";
-import { isApiError } from "@/lib/api/errors";
 import { usePolling } from "@/hooks/usePolling";
 import { useWorkspaceRole } from "@/features/workspaces/hooks/useWorkspaceRole";
 import { WORKSPACE_PERMISSIONS } from "@/features/workspaces/types";
@@ -136,7 +135,7 @@ export function ComparisonViewer({
   const canManageSettings = role.hasPermission(WORKSPACE_PERMISSIONS.workspaceUpdate);
   const workspaceAiEnabled = role.workspace?.settings?.aiEnabled !== false;
 
-  const { data: comparison, isLoading, isError, error, refetch } = useGetComparisonQuery({
+  const { data: comparison, isLoading, isFetching, error, refetch } = useGetComparisonQuery({
     workspaceId,
     runId: comparisonId,
   });
@@ -403,6 +402,37 @@ export function ComparisonViewer({
     return { total: totalCount, reviewed, needsAttention };
   }, [comparison?.summary]);
 
+  if (!comparison) {
+    return (
+      <div className="space-y-4">
+        <div>
+          <Button asChild variant="ghost" size="sm">
+            <Link href={`/w/${workspaceId}/comparisons`}>
+              <ArrowLeft className="mr-2 h-4 w-4" aria-hidden="true" />
+              Comparisons
+            </Link>
+          </Button>
+        </div>
+        {isLoading || isFetching ? (
+          <div className="space-y-4" aria-busy="true" aria-label="Loading comparison">
+            <LoadingSkeleton className="h-8 w-64" />
+            <LoadingSkeleton className="h-4 w-96 max-w-full" />
+            <LoadingSkeleton className="h-64 w-full" />
+          </div>
+        ) : (
+          <ErrorState
+            title="Could not load comparison"
+            description={getApiErrorMessage(
+              error,
+              "The comparison could not be found or you may not have access to it.",
+            )}
+            onRetry={() => refetch()}
+          />
+        )}
+      </div>
+    );
+  }
+
   const detailPanel = (
     <Card className="h-full">
       <CardHeader>
@@ -562,7 +592,6 @@ export function ComparisonViewer({
     </Card>
   );
 
-  if (!comparison) return null;
   const isCompleted = comparison.status === "COMPLETED";
   const isProcessing = comparison.status === "QUEUED" || comparison.status === "PROCESSING";
   const isFailed = comparison.status === "FAILED" || comparison.status === "CANCELLED";

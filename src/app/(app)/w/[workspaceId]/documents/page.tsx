@@ -20,7 +20,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/ui/dropdown-menu";
-import { Can, WORKSPACE_PERMISSIONS } from "@/features/workspaces";
+import { Can, WORKSPACE_PERMISSIONS, useWorkspaceRole } from "@/features/workspaces";
 import {
   useArchiveDocumentMutation,
   useDeleteDocumentMutation,
@@ -55,6 +55,8 @@ export default function DocumentsPage() {
   const workspaceId = params.workspaceId;
   const router = useRouter();
   const searchParams = useSearchParams();
+  const role = useWorkspaceRole(workspaceId);
+  const canWriteDocuments = role.hasPermission(WORKSPACE_PERMISSIONS.documentWrite);
 
   const status = (searchParams.get("status") as DocumentStatusFilter) || "ACTIVE";
   const sort = (searchParams.get("sort") as DocumentsSort) || "updatedAt";
@@ -237,7 +239,9 @@ export default function DocumentsPage() {
                     ? "Try a different title or clear the search."
                     : status === "ARCHIVED"
                       ? "Archived documents will appear here."
-                      : "Create a document to start uploading versions and comparing changes."
+                      : canWriteDocuments
+                        ? "Create a document to start uploading versions and comparing changes."
+                        : "Documents will appear here once someone with write access uploads one."
                 }
                 action={
                   !qParam && status !== "ARCHIVED" ? (

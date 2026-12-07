@@ -96,7 +96,7 @@ export function ProcessingStatusWidget({ workspaceId }: { workspaceId: string })
                       </p>
                     )}
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {getProcessingTypeLabel(item.type)} Â· Started {formatDate(item.startedAt)}
+                      {getProcessingTypeLabel(item.type)} · Started {formatDate(item.startedAt)}
                     </p>
                   </div>
                   <div className="shrink-0">

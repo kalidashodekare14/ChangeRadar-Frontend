@@ -18,7 +18,13 @@ function formatDate(value: string): string {
   return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
 }
 
-export function RecentComparisonsWidget({ workspaceId }: { workspaceId: string }) {
+export function RecentComparisonsWidget({
+  workspaceId,
+  canCreate = true,
+}: {
+  workspaceId: string;
+  canCreate?: boolean;
+}) {
   const { data, isLoading, isError, refetch } = useGetComparisonsQuery({
     workspaceId,
     page: 1,
@@ -54,11 +60,17 @@ export function RecentComparisonsWidget({ workspaceId }: { workspaceId: string }
         ) : !data || data.items.length === 0 ? (
           <EmptyState
             title="No comparisons yet"
-            description="Compare two document versions to see what changed."
+            description={
+              canCreate
+                ? "Compare two document versions to see what changed."
+                : "Comparisons will appear here once a member creates one."
+            }
             action={
-              <Button asChild size="sm">
-                <Link href={`/w/${workspaceId}/comparisons/new`}>New comparison</Link>
-              </Button>
+              canCreate ? (
+                <Button asChild size="sm">
+                  <Link href={`/w/${workspaceId}/comparisons/new`}>New comparison</Link>
+                </Button>
+              ) : undefined
             }
           />
         ) : (
@@ -73,7 +85,7 @@ export function RecentComparisonsWidget({ workspaceId }: { workspaceId: string }
                     {run.document.title}
                   </Link>
                   <p className="mt-0.5 text-xs text-muted-foreground">
-                    v{run.sourceVersion.versionNumber} â†’ v{run.targetVersion.versionNumber} Â· {formatDate(run.createdAt)}
+                    v{run.sourceVersion.versionNumber} → v{run.targetVersion.versionNumber} · {formatDate(run.createdAt)}
                   </p>
                 </div>
                 <div className="shrink-0">
