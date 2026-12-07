@@ -137,9 +137,7 @@ src/
 │   ├── workspaces/             # workspaces, members, invitations, settings
 │   ├── dashboard/
 │   ├── documents/              # documents, versions, upload, preview
-│   ├── comparisons/            # creation, viewer, change list, filters
-│   ├── ai-intelligence/        # AI panel, insights, history
-│   ├── reviews/                # review controls and status
+│   ├── comparisons/            # creation, viewer, change list, filters, AI panel/analysis, review controls
 │   ├── reports/                # ⏸ created when Reports are built
 │   └── billing/                # ⏸ created when Billing is built
 │       (each feature)
@@ -160,6 +158,8 @@ src/
 └── test/                       # MSW handlers, fixtures, render helpers
 ```
 
+> Implementation note (reconciled): AI analysis and review UI/state are colocated in `features/comparisons/` for MVP because they are tightly coupled to the comparison viewer. They can be split into separate feature folders later if they become cross-screen concerns.
+
 **Dependency rules** (enforced by lint):
 
 - `app` → `features`, `layouts`, `shared`, `ui`, `lib`.
@@ -174,7 +174,8 @@ app/
 ├── (marketing)/page.tsx                          /                     Landing, "Try demo"
 ├── (auth)/login/page.tsx                         /login
 ├── (auth)/register/page.tsx                      /register
-├── invite/[token]/page.tsx                       /invite/:token        Invitation preview + accept
+├── invite/[token]/page.tsx                       /invite/:token        Invitation preview + accept (canonical)
+├── invitations/[token]/page.tsx                  /invitations/:token   Compatibility alias -> /invite/:token
 ├── (app)/
 │   ├── layout.tsx                                Session restore, authenticated shell
 │   ├── workspaces/page.tsx                       /workspaces           Select / create
@@ -203,7 +204,7 @@ Routing rules:
 - **Workspace ID in the URL.** Shareable links; no global "current workspace" state that can drift.
 - The route-protection file (`middleware.ts` up to Next.js 15, `proxy.ts` from Next.js 16 — confirmed in Phase 0 when versions are pinned) performs **preliminary** protection: no `cr_access` cookie → redirect to `/login?next=…`. The cookie outlives the 15-minute JWT (backend §9.1), so an expired JWT still passes and is refreshed by the first API call. It is not the authorization layer.
 - A 404 for a workspace shows "Workspace not found".
-- After login: `next` parameter (relative paths only) → last-used workspace → `/workspaces`. If the last-used workspace answers 404, go to `/workspaces`. `/register` honours `next` too (invited new users).
+- After login: `next` parameter (relative paths only) → last-used workspace → `/workspaces`. If the last-used workspace answers 404, go to `/workspaces`. `/register` honours `next` too (invited new users). The last-used workspace ID is stored in `uiSlice` and persisted to `localStorage` (client-side) and cleared when the workspace is not found.
 
 # 6. State Management
 
