@@ -30,7 +30,8 @@ test.describe("Critical journeys", () => {
     await expect(page).toHaveURL(/\/workspaces/);
 
     // Workspace selection -> open workspace
-    await page.getByRole("link", { name: "Acme Workspace" }).click();
+    await expect(page.getByText("Acme Workspace")).toBeVisible();
+    await page.getByRole("link", { name: "Open" }).first().click();
     await expect(page).toHaveURL(/\/w\/ws_1/);
 
     // Create document

@@ -11,9 +11,44 @@ const NOW = "2026-12-06T12:00:00.000Z";
 function permissionsFor(role: Role): string[] {
   const common = ["workspace:read", "document:read", "comparison:read", "review:read", "ai:read"];
   if (role === "VIEWER") return common;
-  if (role === "MEMBER") return [...common, "document:create", "document:update", "document:delete:own", "version:upload", "comparison:create", "review:update"];
-  if (role === "ADMIN") return [...common, "document:create", "document:update", "document:delete", "version:upload", "comparison:create", "review:update", "workspace:update", "member:read", "member:invite", "member:role:update", "member:remove"];
-  return [...common, "document:create", "document:update", "document:delete", "version:upload", "comparison:create", "review:update", "workspace:update", "workspace:delete", "member:read", "member:invite", "member:role:update", "member:remove", "workspace:transfer"];
+  if (role === "MEMBER") return [...common, "document:create", "document:update", "document:delete:own", "version:upload", "comparison:create", "review:update", "ai:run"];
+  if (role === "ADMIN")
+    return [
+      ...common,
+      "document:create",
+      "document:update",
+      "document:delete",
+      "version:upload",
+      "comparison:create",
+      "review:update",
+      "ai:run",
+      "workspace:update",
+      "member:read",
+      "member:manage",
+      "member:invite",
+      "member:role:update",
+      "member:remove",
+      "invitation:manage",
+    ];
+  return [
+    ...common,
+    "document:create",
+    "document:update",
+    "document:delete",
+    "version:upload",
+    "comparison:create",
+    "review:update",
+    "ai:run",
+    "workspace:update",
+    "workspace:delete",
+    "member:read",
+    "member:manage",
+    "member:invite",
+    "member:role:update",
+    "member:remove",
+    "workspace:transfer",
+    "invitation:manage",
+  ];
 }
 
 function ok<T>(data: T, meta?: unknown) {
@@ -96,12 +131,12 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
       { id: "inv_1", workspaceId: "ws_1", email: "invitee@example.com", role: "MEMBER", status: "PENDING" as string, expiresAt: "2026-12-20T12:00:00.000Z", invitedBy: "u_owner", createdAt: NOW, revokedAt: null as string | null, acceptedAt: null as string | null, inviteUrl: undefined as string | undefined },
     ] as Array<any>,
     documents: [
-      { id: "doc_1", workspaceId: "ws_1", title: "Master Service Agreement", status: "ACTIVE", createdBy: "u_owner", createdAt: NOW, updatedAt: NOW, latestVersion: { id: "ver_2", versionNumber: 2 } as { id: string; versionNumber: number } | null },
+      { id: "doc_1", workspaceId: "ws_1", title: "Master Service Agreement", status: "ACTIVE", createdBy: { id: "u_owner", name: "Owner User" }, createdAt: NOW, updatedAt: NOW, latestVersion: { id: "ver_2", versionNumber: 2, processingStatus: "READY" } as { id: string; versionNumber: number; processingStatus: string } | null },
     ],
     versionsByDoc: {
       doc_1: [
-        { id: "ver_2", documentId: "doc_1", versionNumber: 2, fileName: "msa-v2.pdf", mimeType: "application/pdf", sizeBytes: 1200, status: "READY", uploadedBy: "u_owner", createdAt: NOW },
-        { id: "ver_1", documentId: "doc_1", versionNumber: 1, fileName: "msa-v1.pdf", mimeType: "application/pdf", sizeBytes: 1100, status: "READY", uploadedBy: "u_owner", createdAt: NOW },
+        { id: "ver_2", documentId: "doc_1", versionNumber: 2, fileName: "msa-v2.pdf", mimeType: "application/pdf", sizeBytes: 1200, status: "READY", processingStatus: "READY", uploadedBy: "u_owner", createdAt: NOW },
+        { id: "ver_1", documentId: "doc_1", versionNumber: 1, fileName: "msa-v1.pdf", mimeType: "application/pdf", sizeBytes: 1100, status: "READY", processingStatus: "READY", uploadedBy: "u_owner", createdAt: NOW },
       ],
     } as Record<string, Array<any>>,
     comparisons: [
@@ -265,7 +300,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
       state.invitations = state.invitations.map((i) => (i.id === "inv_1" ? { ...i, status: "REVOKED", revokedAt: NOW } : i));
       return json(route, 200, ok(state.invitations.find((i) => i.id === "inv_1")));
     }
-    if (path === "/invitations/tok_123/preview" && method === "GET") {
+    if (path === "/invitations/tok_123" && method === "GET") {
       return json(route, 200, ok({ workspaceName: "Acme Workspace", role: "MEMBER", status: state.inviteStatus, emailMatches: state.inviteEmailMatches, expiresAt: "2026-12-20T12:00:00.000Z" }));
     }
     if (path === "/invitations/tok_123/accept" && method === "POST") {
@@ -283,7 +318,7 @@ export async function installMockApi(page: Page, options: MockApiOptions = {}) {
     }
     if (path === "/workspaces/ws_1/documents" && method === "POST") {
       const body = req.postDataJSON() as any;
-      const doc = { id: "doc_new", workspaceId: "ws_1", title: body?.title || "New Doc", status: "ACTIVE", createdBy: "u_owner", createdAt: NOW, updatedAt: NOW, latestVersion: null };
+      const doc = { id: "doc_new", workspaceId: "ws_1", title: body?.title || "New Doc", status: "ACTIVE", createdBy: { id: "u_owner", name: "Owner User" }, createdAt: NOW, updatedAt: NOW, latestVersion: null };
       state.documents = [doc, ...state.documents];
       state.versionsByDoc["doc_new"] = [];
       return json(route, 201, ok(doc));
