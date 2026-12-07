@@ -4,6 +4,9 @@ import * as React from "react";
 import { usePolling } from "@/hooks/usePolling";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api/formErrors";
 import { isApiError } from "@/lib/api/errors";
+import { baseApi } from "@/lib/api/baseApi";
+import { API_TAGS } from "@/lib/api/tags";
+import { useAppDispatch } from "@/store/hooks";
 import {
   useCompleteUploadMutation,
   useLazyGetDocumentVersionQuery,
@@ -116,9 +119,11 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
   const [requestUploadUrl] = useRequestUploadUrlMutation();
   const [completeUpload] = useCompleteUploadMutation();
   const [triggerGetVersion] = useLazyGetDocumentVersionQuery();
+  const dispatch = useAppDispatch();
 
   const abortRef = React.useRef<AbortController | null>(null);
   const mountedRef = React.useRef(true);
+  const invalidatedTerminalVersionRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
     mountedRef.current = true;
@@ -131,6 +136,27 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
   const setSafe = React.useCallback((updater: React.SetStateAction<UploadState>) => {
     if (mountedRef.current) setState(updater);
   }, []);
+
+  const invalidateVersionState = React.useCallback(
+    (versionId?: string | null) => {
+      if (!versionId || invalidatedTerminalVersionRef.current === versionId) return;
+      invalidatedTerminalVersionRef.current = versionId;
+      dispatch(
+        baseApi.util.invalidateTags([
+          { type: API_TAGS.Version, id: versionId },
+          { type: API_TAGS.Version, id: `DOCUMENT_${documentId}_LIST` },
+          { type: API_TAGS.Version, id: `CONTENT_${versionId}` },
+          { type: API_TAGS.Document, id: documentId },
+          { type: API_TAGS.Document, id: `WORKSPACE_${workspaceId}_LIST` },
+          API_TAGS.Document,
+          API_TAGS.Version,
+          API_TAGS.Processing,
+          API_TAGS.Dashboard,
+        ]),
+      );
+    },
+    [dispatch, documentId, workspaceId],
+  );
 
   const pollVersion = React.useCallback(async () => {
     const versionId = state.version?.id;
@@ -153,10 +179,14 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
         }
         return { ...prev, phase: "processing", version: v };
       });
+
+      if (v.processingStatus === "COMPLETED" || v.processingStatus === "FAILED") {
+        invalidateVersionState(v.id);
+      }
     } catch {
       // Keep polling on transient fetch errors; next poll will retry.
     }
-  }, [state.version?.id, triggerGetVersion, workspaceId, documentId]);
+  }, [state.version?.id, triggerGetVersion, workspaceId, documentId, invalidateVersionState]);
 
   usePolling({
     refetch: pollVersion,
@@ -171,6 +201,7 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
   const reset = React.useCallback(() => {
     abortRef.current?.abort();
     abortRef.current = null;
+    invalidatedTerminalVersionRef.current = null;
     setSafe(initialState);
   }, [setSafe]);
 
@@ -211,6 +242,7 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
       });
 
       try {
+        invalidatedTerminalVersionRef.current = null;
         const mimeType = getUploadMimeType(file);
         const upload = await requestUploadUrl({
           workspaceId,
@@ -246,6 +278,7 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
 
         if (version.processingStatus === "COMPLETED") {
           setSafe({ phase: "ready", progress: 100, fileName: file.name, error: null, version });
+          invalidateVersionState(version.id);
         } else if (version.processingStatus === "FAILED") {
           setSafe({
             phase: "failed",
@@ -254,6 +287,7 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
             error: version.errorCode ? `Processing failed (${version.errorCode}).` : "Version processing failed.",
             version,
           });
+          invalidateVersionState(version.id);
         } else {
           setSafe({ phase: "processing", progress: 100, fileName: file.name, error: null, version });
         }
@@ -273,7 +307,7 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
         }));
       }
     },
-    [workspaceId, documentId, requestUploadUrl, completeUpload, setSafe],
+    [workspaceId, documentId, requestUploadUrl, completeUpload, setSafe, invalidateVersionState],
   );
 
   return {

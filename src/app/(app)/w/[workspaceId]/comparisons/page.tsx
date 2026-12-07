@@ -133,7 +133,7 @@ export default function ComparisonsPage() {
                 {data.items.map((c) => (
                   <TableRow key={c.id}>
                     <TableCell className="font-medium text-foreground">{c.document.title}</TableCell>
-                    <TableCell className="text-muted-foreground">v{c.sourceVersion.versionNumber} → v{c.targetVersion.versionNumber}</TableCell>
+                    <TableCell className="text-muted-foreground">v{c.sourceVersion.versionNumber} {"->"} v{c.targetVersion.versionNumber}</TableCell>
                     <TableCell><StatusBadge status={c.status} /></TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(c.createdAt)}</TableCell>
                     <TableCell className="text-right">

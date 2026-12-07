@@ -201,7 +201,10 @@ export default function DocumentDetailPage() {
                   {doc.status === "ARCHIVED" ? "Unarchive" : "Archive"}
                 </Button>
               </Can>
-              <Can permission={[WORKSPACE_PERMISSIONS.documentDelete, WORKSPACE_PERMISSIONS.documentDeleteOwn]}>
+              <Can
+                permission={[WORKSPACE_PERMISSIONS.documentDelete, WORKSPACE_PERMISSIONS.documentDeleteOwn]}
+                ownerId={doc.createdBy.id}
+              >
                 <Button variant="destructive" onClick={() => setConfirmDeleteOpen(true)}>
                   <Trash2 className="mr-2 h-4 w-4" aria-hidden="true" />
                   Delete
@@ -347,7 +350,7 @@ export default function DocumentDetailPage() {
                     {comparisons.map((c) => (
                       <TableRow key={c.id}>
                         <TableCell className="text-foreground">
-                          v{c.sourceVersion.versionNumber} → v{c.targetVersion.versionNumber}
+                          v{c.sourceVersion.versionNumber} {"->"} v{c.targetVersion.versionNumber}
                         </TableCell>
                         <TableCell><StatusBadge status={c.status} /></TableCell>
                         <TableCell className="text-muted-foreground">{formatDate(c.createdAt)}</TableCell>

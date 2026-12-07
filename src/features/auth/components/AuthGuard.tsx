@@ -10,6 +10,13 @@ import { ErrorState } from "@/shared/ErrorState";
 export function AuthGuard({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { data: user, isLoading, isError, refetch } = useGetMeQuery();
+  const [nextPath, setNextPath] = React.useState(pathname || "/workspaces");
+
+  React.useEffect(() => {
+    if (typeof window === "undefined") return;
+    const current = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    setNextPath(current || pathname || "/workspaces");
+  }, [pathname]);
 
   if (isLoading) {
     return (
@@ -51,7 +58,7 @@ export function AuthGuard({ children }: { children: React.ReactNode }) {
           />
           <div className="mt-4 text-center">
             <Link
-              href={`/login?next=${encodeURIComponent(pathname || "/workspaces")}`}
+              href={`/login?next=${encodeURIComponent(nextPath)}`}
               className="text-sm text-primary underline underline-offset-4"
             >
               Go to sign in

@@ -7,6 +7,8 @@ import { Toaster } from "sonner";
 import { usePathname, useRouter } from "next/navigation";
 import { makeStore } from "@/store/store";
 import { setOnAuthFailure } from "@/lib/api/auth-events";
+import { loadLastWorkspaceId, saveLastWorkspaceId } from "@/store/uiPersistence";
+import { setLastWorkspaceId } from "@/store/uiSlice";
 
 function AuthFailureBridge() {
   const router = useRouter();
@@ -31,6 +33,24 @@ function AuthFailureBridge() {
 
 export function Providers({ children }: { children: React.ReactNode }) {
   const [store] = React.useState(() => makeStore());
+
+  React.useEffect(() => {
+    const stored = loadLastWorkspaceId();
+    if (stored) {
+      store.dispatch(setLastWorkspaceId(stored));
+    }
+
+    let previous = store.getState().ui.lastWorkspaceId;
+    const unsubscribe = store.subscribe(() => {
+      const next = store.getState().ui.lastWorkspaceId;
+      if (next !== previous) {
+        previous = next;
+        saveLastWorkspaceId(next);
+      }
+    });
+    return unsubscribe;
+  }, [store]);
+
   return (
     <Provider store={store}>
       <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>

@@ -39,6 +39,14 @@ describe("routeProtection", () => {
     expect(resolvePostAuthRedirect("/w/ws-1")).toBe("/w/ws-1");
   });
 
+  it("uses last workspace when next is missing or unsafe", () => {
+    expect(resolvePostAuthRedirect(null, { lastWorkspaceId: "ws-123" })).toBe("/w/ws-123");
+    expect(resolvePostAuthRedirect("/login", { lastWorkspaceId: "ws-123" })).toBe("/w/ws-123");
+    expect(resolvePostAuthRedirect("https://evil.com", { lastWorkspaceId: "ws-123" })).toBe("/w/ws-123");
+    expect(resolvePostAuthRedirect(null, { lastWorkspaceId: "../bad" })).toBe("/workspaces");
+    expect(resolvePostAuthRedirect("/w/ws-safe", { lastWorkspaceId: "ws-123" })).toBe("/w/ws-safe");
+  });
+
   it("redirects unauthenticated protected requests to login with next", () => {
     const decision = getRouteProtectionDecision({
       pathname: "/account",

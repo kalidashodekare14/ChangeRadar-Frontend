@@ -11,6 +11,7 @@ import { Input } from "@/ui/input";
 import { FormField, FormRootError } from "@/shared/FormField";
 import { applyApiFieldErrors, getApiErrorMessage } from "@/lib/api/formErrors";
 import { resolvePostAuthRedirect } from "@/lib/auth/routeProtection";
+import { loadLastWorkspaceId } from "@/store/uiPersistence";
 import { useLoginMutation } from "@/features/auth/api";
 import { loginSchema, type LoginFormValues } from "@/features/auth/schemas";
 import { DemoButton } from "./DemoButton";
@@ -37,7 +38,7 @@ export function LoginForm() {
     try {
       await login(values).unwrap();
       toast.success("Signed in");
-      router.replace(resolvePostAuthRedirect(next));
+      router.replace(resolvePostAuthRedirect(next, { lastWorkspaceId: loadLastWorkspaceId() }));
       router.refresh();
     } catch (error) {
       const applied = applyApiFieldErrors(error, setError, ["email", "password"]);

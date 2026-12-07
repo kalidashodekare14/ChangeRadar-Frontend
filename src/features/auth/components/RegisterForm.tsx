@@ -11,6 +11,7 @@ import { Input } from "@/ui/input";
 import { FormField, FormRootError } from "@/shared/FormField";
 import { applyApiFieldErrors, getApiErrorMessage } from "@/lib/api/formErrors";
 import { resolvePostAuthRedirect } from "@/lib/auth/routeProtection";
+import { loadLastWorkspaceId } from "@/store/uiPersistence";
 import { useRegisterMutation } from "@/features/auth/api";
 import { registerSchema, type RegisterFormValues } from "@/features/auth/schemas";
 import { DemoButton } from "./DemoButton";
@@ -37,7 +38,7 @@ export function RegisterForm() {
     try {
       await registerUser(values).unwrap();
       toast.success("Account created");
-      router.replace(resolvePostAuthRedirect(next));
+      router.replace(resolvePostAuthRedirect(next, { lastWorkspaceId: loadLastWorkspaceId() }));
       router.refresh();
     } catch (error) {
       const applied = applyApiFieldErrors(error, setError, ["name", "email", "password"]);

@@ -38,7 +38,7 @@ The frontend follows a hybrid feature + layer structure:
 ```text
 src/
   app/        # App Router routes (thin)
-  features/   # Domain features (auth, workspaces, documents, comparisons, ai-intelligence, reviews, dashboard)
+  features/   # Domain features (auth, workspaces, documents, comparisons [incl. AI/review UI], dashboard)
   ui/         # shadcn/ui primitives
   shared/     # Shared UI patterns (empty/error/loading/badges/dialogs)
   layouts/    # Marketing/Auth/App shells
@@ -57,6 +57,7 @@ Key integration rules:
 - Polling uses the shared `usePolling` hook.
 - UI uses semantic design tokens (including diff/status/severity tokens); no ad-hoc semantic color literals.
 - Same-origin frontend requests use Next rewrite `/api/:path* -> ${BACKEND_URL}/api/:path*` (`next.config.mjs`).
+- `/invitations/:token` is a compatibility alias that redirects to canonical `/invite/:token`.
 
 ## Local Setup
 

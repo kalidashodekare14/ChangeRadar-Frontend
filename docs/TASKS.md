@@ -4,8 +4,8 @@
 **Version:** 2.1 — Full Roadmap with MVP Scope (development-ready)
 **Architecture:** `frontend/ARCHITECTURE.md` (§ numbers below refer to it)
 **API contract:** `backend/ARCHITECTURE.md` §30
-**Last updated:** 2026-11-27
-**Status:** Ready for development (v2.1 readiness review applied)
+**Last updated:** 2026-12-07
+**Status:** In development (MVP implemented locally; Phase 10 release verification pending)
 
 ---
 
@@ -70,7 +70,7 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 - [x] `/api/:path*` rewrite to `BACKEND_URL`.
 - [x] GitHub Actions CI: lint → typecheck → build.
 - [ ] Deploy the empty app to staging.
-- [ ] Document local development setup (README/setup notes not yet written).
+- [x] Document local development setup (`README.md` includes setup/env/scripts/quality checks).
 
 **Acceptance criteria:** project runs locally and on staging; TypeScript, lint and formatting work; no secrets committed.
 
@@ -126,9 +126,9 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 - [x] "Try demo" button, shown only when `NEXT_PUBLIC_DEMO_ENABLED=true`; built against the MSW mock until backend Phase 11; redirects to `/w/{workspaceId}/comparisons/{comparisonId}`.
 - [x] Logout.
 - [x] Session restoration (`/auth/me`).
-- [x] Authenticated route protection (route-protection file: preliminary check on `cr_access`; layout check through `/auth/me`).
-- [x] Guest-only route handling.
-- [x] Safe `next` redirect (relative paths only), honoured by `/login` and `/register`; a last-used workspace that answers 404 falls back to `/workspaces`.
+- [x] Authenticated route protection (root `middleware.ts` preliminary check on `cr_access`; layout check through `/auth/me`).
+- [x] Guest-only route handling (root `middleware.ts` + safe `next` redirect).
+- [x] Safe `next` redirect (relative paths only), honoured by `/login` and `/register`; post-auth falls back to last-used workspace when available, else `/workspaces`; a last-used workspace that answers 404 falls back to `/workspaces` (stored ID cleared).
 - [x] Account profile page and profile editing.
 - [x] Password change.
 - [x] Active sessions list, revoke one, sign out other devices.
@@ -211,6 +211,8 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 
 ### Phase 7 - AI Intelligence and Review Workflow
 
+> Implementation note (reconciled): AI analysis and review UI/state are colocated in `src/features/comparisons/` (not separate `ai-intelligence`/`reviews` folders) because they are tightly coupled to the comparison viewer.
+
 - [x] AI summary panel. (`AiAnalysisPanel`; completed-analysis summary + metadata; deterministic diff remains visible.)
 - [x] Change explanations and potential business impact. (Per-change insights render type/title/content; evidence references can jump to change.)
 - [x] Severity levels (Critical, High, Medium, Low). (Insight severity rendered via `SeverityBadge`.)
@@ -289,6 +291,8 @@ Estimated MVP effort: 7–9 weeks part-time (runs in parallel with the backend u
 - [ ] 60–90 second demo video/GIF.
 
 **Notes (2026-12-07, local):** W0–W3/W6 code+docs implemented locally; local quality gates passed (`npm run lint`, `npm run typecheck`, `npm run test` 24 files/102 tests, `npm run build`). W4–W5 staging/production/operator checks remain pending and are tracked in `docs/VERIFICATION_LOG.md` (no secrets logged). Real screenshot/GIF and live URL should replace placeholders after staging/production demo capture.
+
+**Notes (2026-12-07, gap-fix pass):** Fixed root `middleware.ts` wiring (removed conflicting `src/middleware.ts` stub duplication), preserved query/hash in `AuthGuard` fallback next path, persisted/hydrated `lastWorkspaceId` (localStorage) and used it for post-login/register fallback, passed `ownerId` for document delete `Can` checks (list/detail), invalidated Version/Document/Dashboard/Processing tags on upload terminal states, and reconciled docs for AI/review colocation + `/invitations/[token]` alias.
 
 **Acceptance criteria:** a visitor goes from landing page to a reviewed comparison in under 2 minutes; release documented.
 

@@ -27,16 +27,41 @@ export function buildLoginRedirectUrl(requestUrl: URL): string {
   return loginUrl.toString();
 }
 
+function isSafeWorkspaceId(value: string): boolean {
+  return /^[A-Za-z0-9._:-]+$/.test(value);
+}
+
+export function getLastWorkspacePath(lastWorkspaceId: string | null | undefined): string | null {
+  if (!lastWorkspaceId) return null;
+  const trimmed = lastWorkspaceId.trim();
+  if (!trimmed || !isSafeWorkspaceId(trimmed)) return null;
+  return `/w/${encodeURIComponent(trimmed)}`;
+}
+
 export function resolvePostAuthRedirect(
   nextValue: string | null | undefined,
-  fallback = DEFAULT_AUTHENTICATED_PATH,
+  fallbackOrOptions?:
+    | string
+    | {
+        fallback?: string;
+        lastWorkspaceId?: string | null;
+      },
 ): string {
+  const fallback =
+    typeof fallbackOrOptions === "string"
+      ? fallbackOrOptions
+      : fallbackOrOptions?.fallback ?? DEFAULT_AUTHENTICATED_PATH;
+  const lastWorkspaceId =
+    typeof fallbackOrOptions === "object" && fallbackOrOptions !== null
+      ? fallbackOrOptions.lastWorkspaceId
+      : null;
+
   const safeNext = getSafeNextPath(nextValue);
-  if (!safeNext) return fallback;
-  if (safeNext.startsWith("/login") || safeNext.startsWith("/register") || safeNext.startsWith("/invite")) {
-    return fallback;
+  if (safeNext && !safeNext.startsWith("/login") && !safeNext.startsWith("/register") && !safeNext.startsWith("/invite")) {
+    return safeNext;
   }
-  return safeNext;
+
+  return getLastWorkspacePath(lastWorkspaceId) ?? fallback;
 }
 
 export type RouteProtectionDecision =

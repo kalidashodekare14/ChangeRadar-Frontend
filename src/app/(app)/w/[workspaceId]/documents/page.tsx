@@ -309,7 +309,10 @@ export default function DocumentsPage() {
                                   {doc.status === "ARCHIVED" ? "Unarchive" : "Archive"}
                                 </DropdownMenuItem>
                               </Can>
-                              <Can permission={[WORKSPACE_PERMISSIONS.documentDelete, WORKSPACE_PERMISSIONS.documentDeleteOwn]}>
+                              <Can
+                                permission={[WORKSPACE_PERMISSIONS.documentDelete, WORKSPACE_PERMISSIONS.documentDeleteOwn]}
+                                ownerId={doc.createdBy.id}
+                              >
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
                                   className="text-destructive focus:text-destructive"
