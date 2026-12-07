@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import * as React from "react";
+import { useParams } from "next/navigation";
 import { useGetMeQuery } from "@/features/auth/api";
 import { useWorkspaceRole } from "../hooks/useWorkspaceRole";
 import { WORKSPACE_PERMISSIONS } from "../types";
@@ -24,8 +25,10 @@ export function Can({
   fallback = null,
   children,
 }: CanProps) {
+  const params = useParams<{ workspaceId?: string }>();
+  const resolvedWorkspaceId = workspaceId ?? params?.workspaceId;
   const { data: me } = useGetMeQuery();
-  const role = useWorkspaceRole(permissionsProp ? undefined : workspaceId);
+  const role = useWorkspaceRole(permissionsProp ? undefined : resolvedWorkspaceId);
 
   const permissions = permissionsProp ?? role.permissions;
   const resolvedCurrentUserId = currentUserId ?? me?.id ?? null;
