@@ -90,7 +90,7 @@ test.describe("Critical journeys", () => {
     // Invitee previews and accepts
     await installMockApi(page, { authenticated: true, role: "MEMBER", inviteStatus: "PENDING", inviteEmailMatches: true });
     await page.goto("/invite/tok_123");
-    await expect(page.getByText("Acme Workspace")).toBeVisible();
+    await expect(page.getByText("Acme Workspace").first()).toBeVisible();
     await page.getByRole("button", { name: "Accept invitation" }).click();
     await expect(page).toHaveURL(/\/w\/ws_1/);
   });
