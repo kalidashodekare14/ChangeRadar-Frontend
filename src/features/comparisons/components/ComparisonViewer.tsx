@@ -23,6 +23,9 @@ import { getApiErrorMessage } from "@/lib/api/formErrors";
 import { usePolling } from "@/hooks/usePolling";
 import { useWorkspaceRole } from "@/features/workspaces/hooks/useWorkspaceRole";
 import { WORKSPACE_PERMISSIONS } from "@/features/workspaces/types";
+import { useAppDispatch } from "@/store/hooks";
+import { baseApi } from "@/lib/api/baseApi";
+import { API_TAGS } from "@/lib/api/tags";
 import {
   useGetAiAnalysesQuery,
   useGetComparisonQuery,
@@ -164,6 +167,7 @@ export function ComparisonViewer({
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const dispatch = useAppDispatch();
 
   const category = searchParams.get("category") ?? "";
   const severity = searchParams.get("severity") ?? "";
@@ -210,6 +214,18 @@ export function ComparisonViewer({
     status: comparison?.status,
     terminalStatuses: ["COMPLETED", "FAILED", "CANCELLED"],
     terminalAnnouncement: (s) => `Comparison ${s.toLowerCase()}.`,
+    onTerminal: () => {
+      dispatch(
+        baseApi.util.invalidateTags([
+          { type: API_TAGS.Comparison, id: "LIST" },
+          { type: API_TAGS.Comparison, id: comparisonId },
+          { type: API_TAGS.Dashboard, id: workspaceId },
+          API_TAGS.Dashboard,
+          API_TAGS.Processing,
+          API_TAGS.Document,
+        ]),
+      );
+    },
   });
 
   const [triggerGetChanges] = useLazyGetComparisonChangesQuery();
@@ -458,22 +474,68 @@ export function ComparisonViewer({
       if (!canReview) return;
       const noteValue = reviewNoteDirty ? reviewNoteDraft : (selectedItemForActions.review?.note ?? null);
       const normalizedNote = typeof noteValue === "string" && noteValue.trim() === "" ? null : noteValue;
+      const changeId = selectedItemForActions.id;
+      const previousReview = selectedItemForActions.review ?? null;
+
+      // Optimistically patch the local sparse list so the UI updates immediately.
+      sparse.patchItemById(changeId, (item) => ({
+        ...item,
+        review: {
+          status,
+          note: normalizedNote,
+          reviewedBy: item.review?.reviewedBy ?? null,
+          reviewedAt: item.review?.reviewedAt ?? new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        },
+      }));
+
       try {
-        await updateChangeReview({
+        const updated = await updateChangeReview({
           workspaceId,
           runId: comparisonId,
-          changeId: selectedItemForActions.id,
+          changeId,
           body: { status, note: normalizedNote },
           hasActiveReviewFilter: Boolean(reviewStatus),
         }).unwrap();
+        // Reconcile with authoritative server response.
+        sparse.patchItemById(changeId, (item) => ({
+          ...item,
+          review: updated,
+        }));
+
+        // When a review-status filter is active, the updated item may no longer
+        // belong in the current result set. Reload the list so counts/order stay
+        // consistent without requiring a manual page refresh.
+        if (reviewStatus) {
+          sparse.reset();
+          setMetaLoading(true);
+          setMetaError(null);
+          try {
+            const res = await fetchPage(1);
+            setMetaTotal(res.meta.total);
+            setSelectedIndex(null);
+            setSelectionNotice(null);
+            updateParams({ change: null }, "replace");
+          } catch (reloadError) {
+            setMetaError(getApiErrorMessage(reloadError, "Could not refresh changes."));
+          } finally {
+            setMetaLoading(false);
+          }
+        }
+
         setReviewNoteDirty(false);
-        setReviewNoteDraft(normalizedNote ?? "");
+        setReviewNoteDraft(updated.note ?? "");
         toast.success("Review updated.");
       } catch (e) {
+        // Roll back local sparse state on failure.
+        sparse.patchItemById(changeId, (item) => ({
+          ...item,
+          review: previousReview,
+        }));
         toast.error(getApiErrorMessage(e, "Could not update review."));
       }
     },
-    [comparison, selectedItemForActions, canReview, updateChangeReview, workspaceId, comparisonId, reviewNoteDirty, reviewNoteDraft, reviewStatus],
+    [comparison, selectedItemForActions, canReview, updateChangeReview, workspaceId, comparisonId, reviewNoteDirty, reviewNoteDraft, reviewStatus, sparse, fetchPage, updateParams],
   );
 
   // Keyboard navigation.

@@ -34,6 +34,7 @@ import { DocumentStatusBadge } from "@/features/documents/components/DocumentSta
 import { VersionStatusBadge } from "@/features/documents/components/VersionStatusBadge";
 import { getApiErrorMessage } from "@/lib/api/formErrors";
 import { isApiError } from "@/lib/api/errors";
+import { usePolling } from "@/hooks/usePolling";
 
 function useDebouncedValue<T>(value: T, delayMs: number): T {
   const [debounced, setDebounced] = React.useState(value);
@@ -111,6 +112,19 @@ export default function DocumentsPage() {
 
   const documents = data?.items ?? [];
   const meta = data?.meta;
+
+  const hasProcessingDocuments = documents.some(
+    (d) => d.latestVersion?.processingStatus === "PENDING" || d.latestVersion?.processingStatus === "PROCESSING",
+  );
+  usePolling({
+    refetch,
+    enabled: hasProcessingDocuments,
+    status: hasProcessingDocuments ? "PROCESSING" : "COMPLETED",
+    terminalStatuses: ["COMPLETED"],
+    intervalMs: 3000,
+    backoffIntervalMs: 7000,
+    backoffAfterMs: 30000,
+  });
 
   const onArchiveToggle = async (doc: DocumentDto) => {
     try {

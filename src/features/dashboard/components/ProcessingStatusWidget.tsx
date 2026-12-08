@@ -10,6 +10,9 @@ import { ErrorState } from "@/shared/ErrorState";
 import { LoadingSkeleton } from "@/shared/LoadingSkeleton";
 import { StatusBadge } from "@/shared/StatusBadge";
 import { usePolling } from "@/hooks/usePolling";
+import { useAppDispatch } from "@/store/hooks";
+import { baseApi } from "@/lib/api/baseApi";
+import { API_TAGS } from "@/lib/api/tags";
 import { useGetWorkspaceProcessingQuery } from "../api";
 import { getProcessingTypeLabel, type ProcessingItemDto } from "../types";
 
@@ -34,12 +37,44 @@ function getProcessingHref(workspaceId: string, item: ProcessingItemDto): string
 }
 
 export function ProcessingStatusWidget({ workspaceId }: { workspaceId: string }) {
+  const dispatch = useAppDispatch();
   const { data, isLoading, isError, refetch } = useGetWorkspaceProcessingQuery({
     workspaceId,
     status: "active",
   });
 
   const hasActiveItems = (data?.length ?? 0) > 0;
+  const previousActiveIdsRef = React.useRef<string[] | null>(null);
+
+  // When active processing items complete/disappear, refresh related resources so
+  // status/count widgets update without a manual page reload.
+  React.useEffect(() => {
+    const currentIds = (data ?? []).map((item) => item.id).sort();
+    const previousIds = previousActiveIdsRef.current;
+    previousActiveIdsRef.current = currentIds;
+
+    if (previousIds === null) return;
+    const previousSet = new Set(previousIds);
+    const completedOrRemoved = previousIds.some((id) => !currentIds.includes(id));
+    const becameIdle = previousIds.length > 0 && currentIds.length === 0;
+    if (!completedOrRemoved && !becameIdle) return;
+
+    // Invalidate broadly but safely; active subscriptions will refetch.
+    dispatch(
+      baseApi.util.invalidateTags([
+        API_TAGS.Dashboard,
+        { type: API_TAGS.Dashboard, id: workspaceId },
+        API_TAGS.Document,
+        API_TAGS.Version,
+        API_TAGS.Comparison,
+        API_TAGS.AiAnalysis,
+        API_TAGS.Processing,
+      ]),
+    );
+
+    // Avoid unused var lint in case of future refactor; keeps intent explicit.
+    void previousSet;
+  }, [data, dispatch, workspaceId]);
 
   // usePolling is status-terminal based. Map "has active items" to a non-terminal
   // status so the shared hook handles interval/backoff/visibility without duplicating polling logic.
