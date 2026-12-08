@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -80,7 +80,7 @@ export default function ComparisonsPage() {
             <label className="text-sm">
               <span className="mb-1 block text-muted-foreground">Status</span>
               <select
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm text-foreground"
                 value={status}
                 onChange={(e) => setParam("status", e.target.value)}
               >
@@ -146,7 +146,7 @@ export default function ComparisonsPage() {
               </TableBody>
             </Table>
             <div className="mt-4 flex items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">Page {data.meta.page} of {data.meta.totalPages} · {data.meta.total} total</p>
+              <p className="text-sm text-muted-foreground">Page {data.meta.page} of {data.meta.totalPages} Â· {data.meta.total} total</p>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" disabled={!data.meta.hasPrev} onClick={() => setParam("page", String(page - 1))}>Previous</Button>
                 <Button variant="outline" size="sm" disabled={!data.meta.hasNext} onClick={() => setParam("page", String(page + 1))}>Next</Button>
@@ -158,3 +158,4 @@ export default function ComparisonsPage() {
     </div>
   );
 }
+

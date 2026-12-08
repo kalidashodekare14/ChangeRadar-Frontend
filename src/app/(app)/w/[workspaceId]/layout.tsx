@@ -12,6 +12,7 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setLastWorkspaceId } from "@/store/uiSlice";
 import { LoadingSkeleton } from "@/shared/LoadingSkeleton";
 import { ErrorState } from "@/shared/ErrorState";
+import { ThemeToggle } from "@/shared/ThemeToggle";
 import { Button } from "@/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/ui/sheet";
 import { isApiError } from "@/lib/api/errors";
@@ -81,10 +82,12 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background text-foreground">
-        <div className="border-b border-border bg-card px-4 py-3">
+        <div className="sticky top-0 z-40 border-b border-border bg-card/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-card/90">
           <div className="flex items-center gap-3">
             <LoadingSkeleton className="h-9 w-48" />
-            <LoadingSkeleton className="h-9 w-28" />
+            <div className="ml-auto">
+              <ThemeToggle />
+            </div>
           </div>
         </div>
         <div className="flex">
@@ -151,7 +154,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="border-b border-border bg-card">
+          <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/90">
             <div className="flex h-14 items-center justify-between gap-2 px-4 sm:gap-3">
               <div className="flex min-w-0 items-center gap-2 sm:gap-3">
                 <div className="shrink-0 md:hidden">
@@ -192,6 +195,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-2">
+                <ThemeToggle />
                 {me ? (
                   <AccountMenu user={me} />
                 ) : (

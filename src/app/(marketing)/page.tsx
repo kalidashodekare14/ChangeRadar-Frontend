@@ -1,7 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { ArrowRight, FileDiff, GitCompareArrows, MessageSquareWarning, ShieldCheck, Sparkles, Upload } from "lucide-react";
 import { DemoButton } from "@/features/auth/components/DemoButton";
+import { ACCESS_COOKIE_NAME } from "@/lib/auth/routeProtection";
 import { Button } from "@/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/card";
 
@@ -43,7 +45,9 @@ const steps = [
   },
 ] as const;
 
-export default function HomePage() {
+export default async function HomePage() {
+  const cookieStore = await cookies();
+  const isAuthenticated = cookieStore.has(ACCESS_COOKIE_NAME);
   const githubUrl = process.env.NEXT_PUBLIC_GITHUB_URL;
 
   return (
@@ -64,16 +68,27 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <DemoButton className="sm:w-auto" />
-            <Button asChild size="lg">
-              <Link href="/register">
-                Create account
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button asChild variant="outline" size="lg">
-              <Link href="/login">Sign in</Link>
-            </Button>
+            {isAuthenticated ? (
+              <Button asChild size="lg">
+                <Link href="/workspaces">
+                  Go to Dashboard
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <DemoButton className="sm:w-auto" />
+                <Button asChild size="lg">
+                  <Link href="/register">
+                    Create account
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="lg">
+                  <Link href="/login">Sign in</Link>
+                </Button>
+              </>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
@@ -220,10 +235,21 @@ export default function HomePage() {
             </p>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <DemoButton className="sm:w-auto" />
-            <Button asChild variant="outline" size="lg">
-              <Link href="/register">Create account</Link>
-            </Button>
+            {isAuthenticated ? (
+              <Button asChild size="lg">
+                <Link href="/workspaces">
+                  Go to Dashboard
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <DemoButton className="sm:w-auto" />
+                <Button asChild variant="outline" size="lg">
+                  <Link href="/register">Create account</Link>
+                </Button>
+              </>
+            )}
           </div>
         </div>
       </section>

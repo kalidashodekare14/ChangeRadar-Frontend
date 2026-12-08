@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -14,14 +14,14 @@ import { useCreateAiAnalysisMutation, useGetAiAnalysesQuery } from "../api";
 import { isTerminalAiAnalysisStatus, type AiAnalysisDto } from "../types";
 
 function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "â€”";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleString();
 }
 
 function analysisLabel(a: AiAnalysisDto): string {
-  return `${formatDate(a.createdAt)} · ${a.status}`;
+  return `${formatDate(a.createdAt)} Â· ${a.status}`;
 }
 
 export function AiAnalysisPanel({
@@ -112,7 +112,7 @@ export function AiAnalysisPanel({
             <label className="min-w-0 text-sm">
               <span className="sr-only">Analysis history</span>
               <select
-                className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm"
+                className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm text-foreground"
                 value={selected?.id ?? ""}
                 onChange={(e) => onSelectedAnalysisIdChange(e.target.value || null)}
                 aria-label="Analysis history"
@@ -153,7 +153,7 @@ export function AiAnalysisPanel({
         ) : null}
 
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading AI analysis…</p>
+          <p className="text-sm text-muted-foreground">Loading AI analysisâ€¦</p>
         ) : isError ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">{getApiErrorMessage(error, "Could not load AI analyses.")}</p>
@@ -254,3 +254,4 @@ export function AiAnalysisPanel({
     </Card>
   );
 }
+
