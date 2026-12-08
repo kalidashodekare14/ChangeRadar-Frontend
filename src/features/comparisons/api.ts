@@ -267,9 +267,11 @@ export const comparisonsApi = baseApi.injectEndpoints({
           for (const p of patches) p.undo();
         }
       },
-      invalidatesTags: (_result, _error, { runId, changeId }) => [
+      invalidatesTags: (_result, _error, { workspaceId, runId, changeId }) => [
         { type: API_TAGS.Comparison, id: runId },
         { type: API_TAGS.Change, id: changeId },
+        { type: API_TAGS.Dashboard, id: workspaceId },
+        API_TAGS.Dashboard,
       ],
     }),
 

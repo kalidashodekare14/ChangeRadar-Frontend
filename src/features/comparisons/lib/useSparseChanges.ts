@@ -50,10 +50,11 @@ export function useSparseChanges(args: {
         inFlightRef.current.delete(p);
         setPages(new Map(next));
         if (typeof res.meta.total === "number") setLoadedTotal(res.meta.total);
-      } catch (e) {
+      } catch {
         inFlightRef.current.delete(p);
-        // allow retry on next scroll/render (do not log error object; may contain sensitive details)
-        if (typeof console !== "undefined") console.error("sparse page fetch failed");
+        // Swallow the failure so a transient fetch error cannot surface as an
+        // uncaught console error (which triggers the Next.js error overlay).
+        // The page is left out of the cache, so the next scroll/render retries.
       }
     },
     [enabled, effectiveTotal, pageSize],
@@ -92,6 +93,31 @@ export function useSparseChanges(args: {
     [pages, pageSize],
   );
 
+  const patchItemById = React.useCallback((changeId: string, updater: (item: ComparisonChangeDto) => ComparisonChangeDto) => {
+    const current = pagesRef.current;
+    let changed = false;
+    const next = new Map<number, ComparisonChangeDto[]>();
+    for (const [page, items] of current.entries()) {
+      let pageChanged = false;
+      const nextItems = items.map((item) => {
+        if (item.id !== changeId) return item;
+        pageChanged = true;
+        changed = true;
+        return updater(item);
+      });
+      next.set(page, pageChanged ? nextItems : items);
+    }
+    if (!changed) return;
+    pagesRef.current = next;
+    setPages(new Map(next));
+  }, []);
+
+  const reset = React.useCallback(() => {
+    pagesRef.current = new Map();
+    inFlightRef.current = new Set();
+    setPages(new Map());
+  }, []);
+
   const isPageLoaded = React.useCallback((page: number) => pages.has(page), [pages]);
   const isPageLoading = React.useCallback((page: number) => inFlightRef.current.has(page), []);
 
@@ -100,6 +126,8 @@ export function useSparseChanges(args: {
     ensureIndex,
     prefetchAroundIndex,
     ensurePage,
+    patchItemById,
+    reset,
     isPageLoaded,
     isPageLoading,
     total: effectiveTotal,

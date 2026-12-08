@@ -122,6 +122,8 @@ export const documentsApi = baseApi.injectEndpoints({
         { type: API_TAGS.Document, id: documentId },
         { type: API_TAGS.Document, id: `WORKSPACE_${workspaceId}_LIST` },
         API_TAGS.Document,
+        { type: API_TAGS.Dashboard, id: workspaceId },
+        API_TAGS.Dashboard,
       ],
     }),
 
@@ -134,6 +136,8 @@ export const documentsApi = baseApi.injectEndpoints({
         { type: API_TAGS.Document, id: documentId },
         { type: API_TAGS.Document, id: `WORKSPACE_${workspaceId}_LIST` },
         API_TAGS.Document,
+        { type: API_TAGS.Dashboard, id: workspaceId },
+        API_TAGS.Dashboard,
       ],
     }),
 
@@ -146,6 +150,8 @@ export const documentsApi = baseApi.injectEndpoints({
         { type: API_TAGS.Document, id: documentId },
         { type: API_TAGS.Document, id: `WORKSPACE_${workspaceId}_LIST` },
         API_TAGS.Document,
+        { type: API_TAGS.Dashboard, id: workspaceId },
+        API_TAGS.Dashboard,
       ],
     }),
 

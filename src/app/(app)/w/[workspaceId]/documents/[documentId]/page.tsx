@@ -81,11 +81,29 @@ export default function DocumentDetailPage() {
     backoffAfterMs: 30000,
   });
 
-  const { data: comparisonsData, isLoading: comparisonsLoading } = useGetComparisonsQuery({
+  const {
+    data: comparisonsData,
+    isLoading: comparisonsLoading,
+    refetch: refetchComparisons,
+  } = useGetComparisonsQuery({
     workspaceId,
     documentId,
     page: 1,
     pageSize: 10,
+  });
+
+  const hasProcessingComparisons = (comparisonsData?.items ?? []).some(
+    (c) => c.status === "QUEUED" || c.status === "PROCESSING",
+  );
+
+  usePolling({
+    refetch: refetchComparisons,
+    enabled: hasProcessingComparisons,
+    status: hasProcessingComparisons ? "PROCESSING" : "COMPLETED",
+    terminalStatuses: ["COMPLETED"],
+    intervalMs: 2000,
+    backoffIntervalMs: 5000,
+    backoffAfterMs: 30000,
   });
 
   const onArchiveToggle = async () => {

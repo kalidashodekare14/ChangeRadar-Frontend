@@ -360,6 +360,7 @@ export const baseApi = createApi({
   reducerPath: "api",
   baseQuery: baseQueryWithReauth,
   tagTypes: API_TAG_TYPES,
+  refetchOnMountOrArgChange: 30,
   endpoints: () => ({}),
 });
 

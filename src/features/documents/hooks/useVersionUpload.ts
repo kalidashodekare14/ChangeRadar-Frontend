@@ -162,7 +162,7 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
     const versionId = state.version?.id;
     if (!versionId) return;
     try {
-      const v = await triggerGetVersion({ workspaceId, documentId, versionId }, true).unwrap();
+      const v = await triggerGetVersion({ workspaceId, documentId, versionId }, false).unwrap();
       if (!mountedRef.current) return;
       setState((prev) => {
         if (!prev.version || prev.version.id !== v.id) return prev;

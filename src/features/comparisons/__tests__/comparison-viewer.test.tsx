@@ -71,6 +71,44 @@ describe("Comparison viewer", () => {
     expect((await screen.findAllByText('#1')).length).toBeGreaterThan(0);
   });
 
+  it("defaults to unified view and closed details panel on first load", async () => {
+    renderPage();
+    await screen.findByText(/Comparison: Supplier Agreement/i);
+    expect((await screen.findAllByText("#1")).length).toBeGreaterThan(0);
+
+    // Details panel is closed by default (desktop control).
+    const detailsButtons = screen.getAllByRole("button", { name: /Details/i });
+    const desktopDetails = detailsButtons.find((b) => b.getAttribute("aria-controls") === "change-details-panel");
+    expect(desktopDetails).toBeTruthy();
+    expect(desktopDetails).toHaveAttribute("aria-expanded", "false");
+
+    // Default diff mode is unified: split-only density toggle is absent, unified label is present.
+    expect(screen.queryByRole("button", { name: "Focus diff" })).not.toBeInTheDocument();
+    expect(screen.getAllByText(/Unified diff/i).length).toBeGreaterThan(0);
+
+    // Manual toggle still works.
+    fireEvent.click(screen.getByRole("button", { name: "Side by side" }));
+    await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+    const last = String(replaceMock.mock.calls.at(-1)?.[0] ?? "");
+    expect(last).toContain("view=split");
+  });
+
+  it("respects explicit view query param over the default", async () => {
+    currentParams = new URLSearchParams("view=split");
+    renderPage();
+    await screen.findByText(/Comparison: Supplier Agreement/i);
+    expect((await screen.findAllByText("#1")).length).toBeGreaterThan(0);
+
+    // Explicit split param should be respected.
+    expect(screen.getAllByRole("button", { name: "Focus diff" }).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Unified diff")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Unified" }));
+    await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+    const last = String(replaceMock.mock.calls.at(-1)?.[0] ?? "");
+    expect(last).toContain("view=unified");
+  });
+
   it("updates URL when filter changes and clears selected change", async () => {
     currentParams = new URLSearchParams("change=chg-1&category=ADDED");
     renderPage();

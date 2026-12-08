@@ -169,4 +169,35 @@ describe("WorkspaceDashboardPage", () => {
     expect(link).toHaveAttribute("href", "/w/ws-1/comparisons/cmp-9");
     expect(screen.getAllByText(/Comparison/).length).toBeGreaterThan(0);
   });
+
+  it("hides create and upload actions for viewers", async () => {
+    server.use(
+      http.get("*/api/v1/workspaces/:workspaceId", () =>
+        ok({
+          id: "ws-1",
+          name: "Acme",
+          settings: { aiEnabled: false },
+          myRole: "VIEWER",
+          permissions: ["workspace:read"],
+        }),
+      ),
+      http.get("*/api/v1/workspaces/:workspaceId/dashboard", () =>
+        ok({ documentCount: 0, comparisonCount: 0, needsAttentionCount: 0 }),
+      ),
+      http.get("*/api/v1/workspaces/:workspaceId/documents", () =>
+        ok({ data: [], meta: { page: 1, pageSize: 5, total: 0, totalPages: 1, hasNext: false, hasPrev: false } }),
+      ),
+      http.get("*/api/v1/workspaces/:workspaceId/comparisons", () =>
+        ok({ data: [], meta: { page: 1, pageSize: 5, total: 0, totalPages: 1, hasNext: false, hasPrev: false } }),
+      ),
+    );
+
+    renderWithStore(<WorkspaceDashboardPage />);
+
+    expect(await screen.findByText("No comparisons yet")).toBeInTheDocument();
+    expect(screen.queryByText("Welcome to your workspace")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "New comparison" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Upload a document" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Create a comparison" })).not.toBeInTheDocument();
+  });
 });

@@ -2,6 +2,7 @@
 import * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { toast } from "sonner";
 import { Provider } from "react-redux";
 import { http, HttpResponse } from "msw";
 import { server } from "@/test/msw/server";
@@ -83,6 +84,8 @@ describe("Comparison review + AI", () => {
     pushMock.mockReset();
     replaceMock.mockReset();
     currentParams = new URLSearchParams("");
+    vi.mocked(toast.success).mockReset();
+    vi.mocked(toast.error).mockReset();
     mockWorkspace();
   });
   afterEach(() => cleanup());
@@ -95,6 +98,10 @@ describe("Comparison review + AI", () => {
     // select change #2 (no insight in seeded ai-1, which has chg-1 and chg-3)
     const twos = await screen.findAllByText("#2");
     fireEvent.click(twos[0]);
+    // AI insight content now lives in its own detail tab.
+    const aiTabs = await screen.findAllByRole("tab", { name: "AI insight" });
+    fireEvent.mouseDown(aiTabs[0]);
+    fireEvent.click(aiTabs[0]);
     expect((await screen.findAllByText(/Not analyzed by AI/i)).length).toBeGreaterThan(0);
   });
 
@@ -239,5 +246,86 @@ describe("Comparison review + AI", () => {
     expect((await screen.findAllByText(/Change details/i)).length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: "Reviewed" })).not.toBeInTheDocument();
     expect(screen.getAllByText(/Status: UNREVIEWED/i).length).toBeGreaterThan(0);
+  });
+
+  it("keeps selected change, view mode, and details panel open after a review status update", async () => {
+    currentParams = new URLSearchParams("view=split");
+    renderPage();
+
+    expect(await screen.findByText(/Key changes/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Side by side" })).toBeInTheDocument();
+
+    // Open details panel.
+    const detailsBtn = screen.getAllByRole("button", { name: /Details/i })[0];
+    fireEvent.click(detailsBtn);
+    expect(detailsBtn.getAttribute("aria-expanded")).toBe("true");
+
+    // Select change #1.
+    const ones = await screen.findAllByText("#1");
+    fireEvent.click(ones[0]);
+    await waitFor(() => {
+      expect(screen.queryByText(/Select a change to see details/i)).not.toBeInTheDocument();
+    });
+
+    // Update review status.
+    const reviewedBtns = await screen.findAllByRole("button", { name: "Reviewed" });
+    fireEvent.click(reviewedBtns[0]);
+
+    await waitFor(() => {
+      expect(vi.mocked(toast.success)).toHaveBeenCalledWith("Review updated.");
+    });
+
+    // Context preserved: selection, details panel, and view mode remain intact.
+    expect(screen.queryByText(/Select a change to see details/i)).not.toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Details/i })[0].getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("button", { name: "Side by side" })).toBeInTheDocument();
+    expect(screen.getAllByText("#1").length).toBeGreaterThan(0);
+    expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
+  });
+
+  it("keeps selection when saving a review note", async () => {
+    renderPage();
+
+    const ones = await screen.findAllByText("#1");
+    fireEvent.click(ones[0]);
+    await waitFor(() => {
+      expect(screen.queryByText(/Select a change to see details/i)).not.toBeInTheDocument();
+    });
+
+    const noteBoxes = await screen.findAllByPlaceholderText("Add a review note");
+    fireEvent.change(noteBoxes[0], { target: { value: "Looks good" } });
+
+    const saveBtns = screen.getAllByRole("button", { name: "Save note" });
+    fireEvent.click(saveBtns[0]);
+
+    await waitFor(() => {
+      expect(vi.mocked(toast.success)).toHaveBeenCalledWith("Review updated.");
+    });
+
+    expect(screen.queryByText(/Select a change to see details/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText("#1").length).toBeGreaterThan(0);
+    expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
+  });
+
+  it("keeps details panel stable when a review update changes filtered results", async () => {
+    currentParams = new URLSearchParams("reviewStatus=UNREVIEWED");
+
+    renderPage();
+
+    const anyChange = await screen.findAllByText(/^#\d+$/);
+    fireEvent.click(anyChange[0]);
+    await waitFor(() => {
+      expect(screen.queryByText(/Select a change to see details/i)).not.toBeInTheDocument();
+    });
+
+    const reviewedBtns = await screen.findAllByRole("button", { name: "Reviewed" });
+    fireEvent.click(reviewedBtns[0]);
+
+    await waitFor(() => {
+      expect(vi.mocked(toast.success)).toHaveBeenCalledWith("Review updated.");
+    });
+
+    expect(screen.queryByText(/Select a change to see details/i)).not.toBeInTheDocument();
+    expect(vi.mocked(toast.error)).not.toHaveBeenCalled();
   });
 });

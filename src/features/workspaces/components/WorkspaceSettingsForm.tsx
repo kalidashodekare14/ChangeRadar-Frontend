@@ -30,12 +30,17 @@ export function WorkspaceSettingsForm({
     },
   });
 
+  const lastWorkspaceIdRef = React.useRef(workspace.id);
   React.useEffect(() => {
-    form.reset({
-      name: workspace.name,
-      aiEnabled: workspace.settings?.aiEnabled ?? false,
-    });
-  }, [workspace.name, workspace.settings?.aiEnabled, form]);
+    const workspaceChanged = lastWorkspaceIdRef.current !== workspace.id;
+    lastWorkspaceIdRef.current = workspace.id;
+    if (workspaceChanged || !form.formState.isDirty) {
+      form.reset({
+        name: workspace.name,
+        aiEnabled: workspace.settings?.aiEnabled ?? false,
+      });
+    }
+  }, [workspace.id, workspace.name, workspace.settings?.aiEnabled, form]);
 
   const onSubmit = form.handleSubmit(async (values) => {
     try {

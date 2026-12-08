@@ -64,6 +64,7 @@ test.describe("Critical journeys", () => {
 
     // Review a change (select it first so the review controls render)
     await page.getByRole("button", { name: /Change 1 summary/ }).first().click();
+    await page.locator('button[aria-controls="change-details-panel"]').click();
     await page.getByRole("button", { name: "Needs attention" }).first().click();
     await expect(page.getByText(/Needs attention/i).first()).toBeVisible();
   });
@@ -174,6 +175,7 @@ test.describe("Critical journeys", () => {
     await expect(page.getByText("Change 4200 summary").first()).toBeVisible({ timeout: 15_000 });
 
     // Review the selected change
+    await page.locator('button[aria-controls="change-details-panel"]').click();
     await page.getByRole("button", { name: "Needs attention" }).first().click();
     await expect(page.getByText(/Needs attention/i).first()).toBeVisible();
     // Progress/count UI should reflect review (summary.byReview updated by mock)
