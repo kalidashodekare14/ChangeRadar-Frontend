@@ -1,34 +1,34 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   :root {
     color-scheme: light;
-    --background: #ffffff;
+    --background: #fbfcfe;
     --foreground: #0f172a;
     --card: #ffffff;
     --card-foreground: #0f172a;
     --popover: #ffffff;
     --popover-foreground: #0f172a;
-    --muted: #f1f5f9;
-    --muted-foreground: #475569;
-    --border: #cbd5e1;
-    --input: #cbd5e1;
+    --muted: #f3f6fa;
+    --muted-foreground: #52627a;
+    --border: #d9e2ef;
+    --input: #d9e2ef;
     --ring: #2563eb;
 
     --primary: #1d4ed8;
     --primary-foreground: #ffffff;
     --primary-hover: #1e40af;
-    --secondary: #e2e8f0;
+    --secondary: #eaf0f7;
     --secondary-foreground: #0f172a;
-    --secondary-hover: #cbd5e1;
+    --secondary-hover: #dce7f5;
     --destructive: #dc2626;
     --destructive-foreground: #ffffff;
     --destructive-hover: #b91c1c;
-    --accent: #dbeafe;
+    --accent: #e8f1ff;
     --accent-foreground: #1e3a8a;
-    --accent-hover: #bfdbfe;
+    --accent-hover: #dbeafe;
 
     /* Diff semantics */
     --diff-added-fg: #166534;
@@ -71,30 +71,30 @@
 
   .dark {
     color-scheme: dark;
-    --background: #0b1220;
-    --foreground: #e5e7eb;
-    --card: #111827;
-    --card-foreground: #e5e7eb;
-    --popover: #0f172a;
-    --popover-foreground: #e5e7eb;
-    --muted: #1f2937;
-    --muted-foreground: #9ca3af;
-    --border: #334155;
-    --input: #334155;
+    --background: #0a1120;
+    --foreground: #e6edf7;
+    --card: #111a2b;
+    --card-foreground: #e6edf7;
+    --popover: #101827;
+    --popover-foreground: #e6edf7;
+    --muted: #182235;
+    --muted-foreground: #9aa9bf;
+    --border: #2a3850;
+    --input: #2a3850;
     --ring: #60a5fa;
 
-    --primary: #60a5fa;
-    --primary-foreground: #0b1220;
-    --primary-hover: #3b82f6;
-    --secondary: #1f2937;
-    --secondary-foreground: #e5e7eb;
-    --secondary-hover: #334155;
+    --primary: #6aa9ff;
+    --primary-foreground: #081120;
+    --primary-hover: #8bbdff;
+    --secondary: #1a263a;
+    --secondary-foreground: #e6edf7;
+    --secondary-hover: #24324a;
     --destructive: #f87171;
-    --destructive-foreground: #0b1220;
-    --destructive-hover: #ef4444;
-    --accent: #1e3a8a;
-    --accent-foreground: #dbeafe;
-    --accent-hover: #1e3a8a;
+    --destructive-foreground: #1a0b0b;
+    --destructive-hover: #fca5a5;
+    --accent: #183156;
+    --accent-foreground: #d7e8ff;
+    --accent-hover: #1d3b66;
 
     --diff-added-fg: #86efac;
     --diff-added-bg: #0b2a17;
@@ -135,10 +135,46 @@
   * {
     @apply border-border;
   }
+  html {
+    scroll-padding-top: 5.5rem;
+  }
   body {
     @apply bg-background text-foreground;
   }
 }
+
+@keyframes landing-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes landing-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.landing-fade-up {
+  animation: landing-fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.landing-fade-in {
+  animation: landing-fade-in 0.6s ease-out both;
+}
+
+.landing-delay-1 { animation-delay: 0.06s; }
+.landing-delay-2 { animation-delay: 0.12s; }
+.landing-delay-3 { animation-delay: 0.18s; }
+.landing-delay-4 { animation-delay: 0.24s; }
 
 @media (prefers-reduced-motion: reduce) {
   *,

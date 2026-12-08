@@ -33,7 +33,9 @@ describe("MarketingLayout", () => {
     const signInLinks = screen.getAllByRole("link", { name: "Sign in" });
     expect(signInLinks.length).toBeGreaterThanOrEqual(1);
     expect(signInLinks[0]).toHaveAttribute("href", "/login");
-    expect(screen.getByRole("link", { name: "Get started" })).toHaveAttribute("href", "/register");
+    const getStartedLinks = screen.getAllByRole("link", { name: "Get started" });
+    expect(getStartedLinks.length).toBeGreaterThanOrEqual(1);
+    expect(getStartedLinks[0]).toHaveAttribute("href", "/register");
     expect(screen.queryByRole("link", { name: "Dashboard" })).not.toBeInTheDocument();
   });
 
