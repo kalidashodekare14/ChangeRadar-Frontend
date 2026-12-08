@@ -1043,13 +1043,20 @@ export function ComparisonViewer({
 
       <PageHeader
         title={`Comparison: ${comparison.document.title}`}
-        description={`Source v${comparison!.sourceVersion.versionNumber} → Target v${comparison!.targetVersion.versionNumber}`}
+        description={`Source v${comparison.sourceVersion.versionNumber} → Target v${comparison.targetVersion.versionNumber}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={comparison.status} />
-            <Button variant="outline" size="sm" onClick={() => setShortcutsOpen(true)}>
-              <Keyboard className="mr-2 h-4 w-4" aria-hidden="true" />
-              Shortcuts
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts"
+            >
+              <Keyboard className="h-4 w-4 sm:mr-2" aria-hidden="true" />
+              <span className="hidden sm:inline">Shortcuts</span>
             </Button>
           </div>
         }
@@ -1106,30 +1113,30 @@ export function ComparisonViewer({
           <Card>
             <CardContent className="py-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-                <div className="flex flex-wrap gap-2">
-                  <label className="text-sm">
+                <div className="flex min-w-0 flex-wrap gap-2">
+                  <label className="min-w-0 text-sm">
                     <span className="mb-1 block text-muted-foreground">Category</span>
-                    <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={category} onChange={(e) => onFilterChange("category", e.target.value)}>
+                    <select className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm" value={category} onChange={(e) => onFilterChange("category", e.target.value)}>
                       <option value="">All categories</option>
                       {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </label>
-                  <label className="text-sm">
+                  <label className="min-w-0 text-sm">
                     <span className="mb-1 block text-muted-foreground">Severity</span>
-                    <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={severity} onChange={(e) => onFilterChange("severity", e.target.value)}>
+                    <select className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm" value={severity} onChange={(e) => onFilterChange("severity", e.target.value)}>
                       <option value="">All severities</option>
                       {SEVERITIES.map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </label>
-                  <label className="text-sm">
+                  <label className="min-w-0 text-sm">
                     <span className="mb-1 block text-muted-foreground">Review status</span>
-                    <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={reviewStatus} onChange={(e) => onFilterChange("reviewStatus", e.target.value)}>
+                    <select className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm" value={reviewStatus} onChange={(e) => onFilterChange("reviewStatus", e.target.value)}>
                       <option value="">All review states</option>
                       {REVIEW_STATUSES.map((s) => <option key={s} value={s}>{s.replaceAll("_", " ")}</option>)}
                     </select>
                   </label>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button variant={view === "split" ? "default" : "outline"} size="sm" onClick={() => onFilterChange("view", "split")}>Side by side</Button>
                   <Button variant={view === "unified" ? "default" : "outline"} size="sm" onClick={() => onFilterChange("view", "unified")}>Unified</Button>
                 </div>

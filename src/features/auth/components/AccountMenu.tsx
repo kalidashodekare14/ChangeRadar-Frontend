@@ -37,12 +37,20 @@ export function AccountMenu({ user }: { user: PublicUser }) {
     }
   };
 
+  const displayName = user.name || user.email;
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" className="max-w-[220px]">
-          <UserIcon className="h-4 w-4" aria-hidden="true" />
-          <span className="truncate">{user.name || user.email}</span>
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-w-0 max-w-[180px] gap-2 sm:max-w-[220px]"
+          aria-label={`Account menu (${displayName})`}
+          title={displayName}
+        >
+          <UserIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="hidden truncate sm:inline">{displayName}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">

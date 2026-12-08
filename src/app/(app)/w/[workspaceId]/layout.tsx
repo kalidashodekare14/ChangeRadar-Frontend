@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { Building2, Settings, Users, LayoutDashboard, ArrowLeft, FileText, GitCompareArrows, Mail } from "lucide-react";
+import { Building2, Settings, Users, LayoutDashboard, ArrowLeft, FileText, GitCompareArrows, Mail, Menu } from "lucide-react";
 import { useGetWorkspaceQuery } from "@/features/workspaces/api";
 import { WorkspaceSwitcher } from "@/features/workspaces/components/WorkspaceSwitcher";
 import { useGetMeQuery } from "@/features/auth/api";
@@ -152,13 +152,20 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
 
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="border-b border-border bg-card">
-            <div className="flex h-14 items-center justify-between gap-3 px-4">
-              <div className="flex items-center gap-3">
-                <div className="md:hidden">
+            <div className="flex h-14 items-center justify-between gap-2 px-4 sm:gap-3">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <div className="shrink-0 md:hidden">
                   <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
                     <SheetTrigger asChild>
-                      <Button variant="outline" size="sm" aria-label="Open workspace navigation">
-                        Menu
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0"
+                        aria-label="Open workspace navigation"
+                        title="Open workspace navigation"
+                      >
+                        <Menu className="h-4 w-4 sm:mr-2" aria-hidden="true" />
+                        <span className="hidden sm:inline">Menu</span>
                       </Button>
                     </SheetTrigger>
                     <SheetContent side="left" className="w-72">
@@ -180,9 +187,11 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                     </SheetContent>
                   </Sheet>
                 </div>
-                <WorkspaceSwitcher currentWorkspaceId={workspaceId} currentWorkspaceName={workspace.name} />
+                <div className="min-w-0">
+                  <WorkspaceSwitcher currentWorkspaceId={workspaceId} currentWorkspaceName={workspace.name} />
+                </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
                 {me ? (
                   <AccountMenu user={me} />
                 ) : (

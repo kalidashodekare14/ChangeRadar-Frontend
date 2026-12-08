@@ -30,10 +30,12 @@ export function WorkspaceSwitcher({
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
-          className="max-w-[220px] justify-between gap-2"
+          className="min-w-0 max-w-[180px] gap-2 sm:max-w-[220px] sm:justify-between"
           aria-label={`${currentWorkspaceName ?? "Workspace"} (switch workspace)`}
+          title={currentWorkspaceName ?? "Workspace"}
         >
-          <span className="truncate">{currentWorkspaceName ?? "Workspace"}</span>
+          <Building2 className="h-4 w-4 shrink-0 sm:hidden" aria-hidden="true" />
+          <span className="hidden truncate sm:inline">{currentWorkspaceName ?? "Workspace"}</span>
           <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
