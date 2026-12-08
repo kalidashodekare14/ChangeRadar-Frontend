@@ -115,7 +115,8 @@ export function ComparisonViewer({
   const category = searchParams.get("category") ?? "";
   const severity = searchParams.get("severity") ?? "";
   const reviewStatus = searchParams.get("reviewStatus") ?? "";
-  const view = (searchParams.get("view") === "unified" ? "unified" : "split") as ComparisonViewMode;
+  const viewParam = searchParams.get("view");
+  const view = (viewParam === "split" ? "split" : "unified") as ComparisonViewMode;
   const selectedChangeId = searchParams.get("change") ?? "";
 
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);

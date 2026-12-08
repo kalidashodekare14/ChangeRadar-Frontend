@@ -72,6 +72,21 @@ describe("Comparison viewer", () => {
     expect((await screen.findAllByText('#1')).length).toBeGreaterThan(0);
   });
 
+  it("defaults to unified view on first load and respects explicit view param", async () => {
+    renderPage();
+    await screen.findByText(/Comparison: Supplier Agreement/i);
+    expect((await screen.findAllByText("#1")).length).toBeGreaterThan(0);
+
+    // Default diff mode is unified.
+    expect(screen.getAllByText(/Unified diff/i).length).toBeGreaterThan(0);
+
+    // Manual toggle still works.
+    fireEvent.click(screen.getByRole("button", { name: "Side by side" }));
+    await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+    const last = String(replaceMock.mock.calls.at(-1)?.[0] ?? "");
+    expect(last).toContain("view=split");
+  });
+
   it("updates URL when filter changes and clears selected change", async () => {
     currentParams = new URLSearchParams("change=chg-1&category=ADDED");
     renderPage();
