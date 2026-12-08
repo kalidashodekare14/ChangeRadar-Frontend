@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { MarketingHeader } from "@/features/landing/components/MarketingHeader";
+import { BrandMark } from "@/shared/BrandMark";
 import { ACCESS_COOKIE_NAME } from "@/lib/auth/routeProtection";
 
 export async function MarketingLayout({ children }: { children: React.ReactNode }) {
@@ -25,12 +26,7 @@ export async function MarketingLayout({ children }: { children: React.ReactNode 
         <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-3">
             <div className="flex items-center gap-2.5">
-              <span
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground"
-                aria-hidden="true"
-              >
-                CR
-              </span>
+              <BrandMark size={32} decorative className="shrink-0" />
               <span className="text-sm font-semibold tracking-tight text-foreground">ChangeRadar</span>
             </div>
             <p className="max-w-md text-sm leading-6 text-muted-foreground">

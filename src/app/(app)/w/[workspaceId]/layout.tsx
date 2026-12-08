@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { Building2, Settings, Users, LayoutDashboard, ArrowLeft, FileText, GitCompareArrows, Mail, Menu } from "lucide-react";
+import { Settings, Users, LayoutDashboard, ArrowLeft, FileText, GitCompareArrows, Mail, Menu } from "lucide-react";
 import { useGetWorkspaceQuery } from "@/features/workspaces/api";
 import { WorkspaceSwitcher } from "@/features/workspaces/components/WorkspaceSwitcher";
 import { useGetMeQuery } from "@/features/auth/api";
@@ -13,6 +13,7 @@ import { setLastWorkspaceId } from "@/store/uiSlice";
 import { LoadingSkeleton } from "@/shared/LoadingSkeleton";
 import { ErrorState } from "@/shared/ErrorState";
 import { ThemeToggle } from "@/shared/ThemeToggle";
+import { BrandMark } from "@/shared/BrandMark";
 import { Button } from "@/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/ui/sheet";
 import { isApiError } from "@/lib/api/errors";
@@ -140,8 +141,12 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
       <div className="flex min-h-screen">
         <aside className="hidden w-64 border-r border-border bg-card md:block">
           <div className="flex h-14 items-center border-b border-border px-4">
-            <Link href="/workspaces" className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
+            <Link
+              href="/workspaces"
+              className="flex items-center gap-2.5 rounded-sm text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              aria-label="ChangeRadar home"
+            >
+              <BrandMark size={32} decorative className="shrink-0" />
               <span className="truncate">ChangeRadar</span>
             </Link>
           </div>

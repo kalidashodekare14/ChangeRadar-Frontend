@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Menu } from "lucide-react";
 import { Button } from "@/ui/button";
 import { ThemeToggle } from "@/shared/ThemeToggle";
+import { BrandMark } from "@/shared/BrandMark";
 import { cn } from "@/lib/utils";
 import { LANDING_NAV_ITEMS } from "@/features/landing/content";
 import {
@@ -70,11 +71,8 @@ export function MarketingHeader({ isAuthenticated, githubUrl }: MarketingHeaderP
             className="group flex items-center gap-2.5 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             aria-label="ChangeRadar home"
           >
-            <span
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-[13px] font-bold tracking-tight text-primary-foreground shadow-sm transition-transform duration-200 group-hover:scale-[1.02]"
-              aria-hidden="true"
-            >
-              CR
+            <span className="inline-flex shrink-0 transition-transform duration-200 group-hover:scale-[1.02]">
+              <BrandMark size={36} decorative />
             </span>
             <span className="text-[15px] font-semibold tracking-tight text-foreground">ChangeRadar</span>
           </Link>
@@ -134,11 +132,9 @@ export function MarketingHeader({ isAuthenticated, githubUrl }: MarketingHeaderP
             </SheetTrigger>
             <SheetContent side="right" className="flex w-[min(22rem,calc(100vw-2rem))] flex-col p-0">
               <SheetHeader className="border-b border-border px-5 py-4 pr-12">
-                <SheetTitle className="flex items-center gap-2 text-left">
-                  <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-primary text-[11px] font-bold text-primary-foreground" aria-hidden="true">
-                    CR
-                  </span>
-                  ChangeRadar
+                <SheetTitle className="flex items-center gap-2.5 text-left">
+                  <BrandMark size={32} decorative className="shrink-0" />
+                  <span>ChangeRadar</span>
                 </SheetTitle>
               </SheetHeader>
 
