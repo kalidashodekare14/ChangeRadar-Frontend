@@ -46,7 +46,7 @@ export function AccountMenu({ user }: { user: PublicUser }) {
           variant="outline"
           size="sm"
           className="min-w-0 max-w-[180px] gap-2 sm:max-w-[220px]"
-          aria-label={`Account menu (${displayName})`}
+          aria-label={`${displayName} account menu`}
           title={displayName}
         >
           <UserIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
