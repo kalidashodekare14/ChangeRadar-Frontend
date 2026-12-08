@@ -505,17 +505,28 @@ export function ComparisonViewer({
 
         // When a review-status filter is active, the updated item may no longer
         // belong in the current result set. Reload the list so counts/order stay
-        // consistent without requiring a manual page refresh.
+        // consistent without requiring a manual page refresh, but keep the
+        // details panel stable (don't collapse to "Select a change").
         if (reviewStatus) {
+          const currentIndex = selectedIndex;
           sparse.reset();
           setMetaLoading(true);
           setMetaError(null);
           try {
             const res = await fetchPage(1);
-            setMetaTotal(res.meta.total);
-            setSelectedIndex(null);
-            setSelectionNotice(null);
-            updateParams({ change: null }, "replace");
+            const nextTotal = res.meta.total;
+            setMetaTotal(nextTotal);
+
+            if (currentIndex !== null) {
+              const nextIndex = nextTotal === 0 ? null : Math.min(currentIndex, nextTotal - 1);
+              setSelectedIndex(nextIndex);
+              if (nextIndex !== null) {
+                // Reload the page containing the kept index; item may differ after filter refresh.
+                sparse.ensureIndex(nextIndex);
+              } else {
+                updateParams({ change: null }, "replace");
+              }
+            }
           } catch (reloadError) {
             setMetaError(getApiErrorMessage(reloadError, "Could not refresh changes."));
           } finally {
@@ -535,7 +546,7 @@ export function ComparisonViewer({
         toast.error(getApiErrorMessage(e, "Could not update review."));
       }
     },
-    [comparison, selectedItemForActions, canReview, updateChangeReview, workspaceId, comparisonId, reviewNoteDirty, reviewNoteDraft, reviewStatus, sparse, fetchPage, updateParams],
+    [comparison, selectedItemForActions, canReview, updateChangeReview, workspaceId, comparisonId, reviewNoteDirty, reviewNoteDraft, reviewStatus, sparse, fetchPage, updateParams, selectedIndex],
   );
 
   // Keyboard navigation.
@@ -624,11 +635,11 @@ export function ComparisonViewer({
                   <div className="space-y-2 rounded-md border border-border bg-muted/20 p-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Review</p>
-                      {selectedItem.review?.reviewedAt ? (
-                        <p className="text-xs text-muted-foreground">
-                          {selectedItem.review.reviewedBy?.name ? `By ${selectedItem.review.reviewedBy.name}` : "Reviewed"} · {formatDate(selectedItem.review.reviewedAt)}
-                        </p>
-                      ) : null}
+                      <p className="min-h-4 text-xs text-muted-foreground">
+                        {selectedItem.review?.reviewedAt
+                          ? <>{selectedItem.review.reviewedBy?.name ? `By ${selectedItem.review.reviewedBy.name}` : "Reviewed"} · {formatDate(selectedItem.review.reviewedAt)}</>
+                          : "Not reviewed yet"}
+                      </p>
                     </div>
                     {canReview ? (
                       <>
