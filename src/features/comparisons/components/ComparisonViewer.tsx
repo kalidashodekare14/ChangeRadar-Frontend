@@ -259,8 +259,11 @@ export function ComparisonViewer({
   );
 
   // Load initial page/meta when comparison is completed or filters change.
+  // Depend on status (not the whole comparison object) so review/summary refetches
+  // don't reset selection, scroll, or local view state.
+  const comparisonStatus = comparison?.status;
   React.useEffect(() => {
-    if (!comparison || comparison.status !== "COMPLETED") return;
+    if (comparisonStatus !== "COMPLETED") return;
     let cancelled = false;
     setMetaLoading(true);
     setMetaError(null);
@@ -276,7 +279,7 @@ export function ComparisonViewer({
     return () => {
       cancelled = true;
     };
-  }, [comparison, cacheKey, fetchPage]);
+  }, [comparisonStatus, cacheKey, fetchPage]);
 
   const totalFromSummary = comparison?.summary?.total ?? 0;
   const total = Math.max(metaTotal, totalFromSummary, 0);
@@ -472,6 +475,7 @@ export function ComparisonViewer({
       if (!comparison || comparison.status !== "COMPLETED") return;
       if (!selectedItemForActions?.id) return;
       if (!canReview) return;
+      if (updateReviewState.isLoading) return;
       const noteValue = reviewNoteDirty ? reviewNoteDraft : (selectedItemForActions.review?.note ?? null);
       const normalizedNote = typeof noteValue === "string" && noteValue.trim() === "" ? null : noteValue;
       const changeId = selectedItemForActions.id;
@@ -506,31 +510,27 @@ export function ComparisonViewer({
         // When a review-status filter is active, the updated item may no longer
         // belong in the current result set. Reload the list so counts/order stay
         // consistent without requiring a manual page refresh, but keep the
-        // details panel stable (don't collapse to "Select a change").
+        // current selection/layout stable (no skeleton swap, no collapsed details).
         if (reviewStatus) {
           const currentIndex = selectedIndex;
-          sparse.reset();
-          setMetaLoading(true);
-          setMetaError(null);
           try {
             const res = await fetchPage(1);
             const nextTotal = res.meta.total;
             setMetaTotal(nextTotal);
+            sparse.reset();
+            setMetaError(null);
 
-            if (currentIndex !== null) {
-              const nextIndex = nextTotal === 0 ? null : Math.min(currentIndex, nextTotal - 1);
+            if (currentIndex !== null && nextTotal > 0) {
+              const nextIndex = Math.min(currentIndex, nextTotal - 1);
               setSelectedIndex(nextIndex);
-              if (nextIndex !== null) {
-                // Reload the page containing the kept index; item may differ after filter refresh.
-                sparse.ensureIndex(nextIndex);
-              } else {
-                updateParams({ change: null }, "replace");
-              }
+              // The page for nextIndex will be loaded by the selection/visible-range effects.
+            } else if (currentIndex !== null) {
+              setSelectedIndex(null);
+              updateParams({ change: null }, "replace");
             }
           } catch (reloadError) {
+            // The review mutation already succeeded; keep the current list/selection intact.
             setMetaError(getApiErrorMessage(reloadError, "Could not refresh changes."));
-          } finally {
-            setMetaLoading(false);
           }
         }
 
@@ -546,7 +546,7 @@ export function ComparisonViewer({
         toast.error(getApiErrorMessage(e, "Could not update review."));
       }
     },
-    [comparison, selectedItemForActions, canReview, updateChangeReview, workspaceId, comparisonId, reviewNoteDirty, reviewNoteDraft, reviewStatus, sparse, fetchPage, updateParams, selectedIndex],
+    [comparison, selectedItemForActions, canReview, updateReviewState.isLoading, updateChangeReview, workspaceId, comparisonId, reviewNoteDirty, reviewNoteDraft, reviewStatus, sparse, fetchPage, updateParams, selectedIndex],
   );
 
   // Keyboard navigation.
@@ -669,15 +669,21 @@ export function ComparisonViewer({
                         </label>
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs text-muted-foreground">{reviewNoteDraft.length}/2000</p>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="secondary"
-                            disabled={updateReviewState.isLoading}
-                            onClick={() => void handleReviewStatus((selectedItem.review?.status as ReviewStatus) || "UNREVIEWED")}
-                          >
-                            Save note
-                          </Button>
+                          {(() => {
+                            const originalNote = selectedItem.review?.note ?? "";
+                            const noteHasChanges = reviewNoteDraft !== originalNote;
+                            return (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="secondary"
+                                disabled={updateReviewState.isLoading || !noteHasChanges}
+                                onClick={() => void handleReviewStatus((selectedItem.review?.status as ReviewStatus) || "UNREVIEWED")}
+                              >
+                                Save note
+                              </Button>
+                            );
+                          })()}
                         </div>
                       </>
                     ) : (
