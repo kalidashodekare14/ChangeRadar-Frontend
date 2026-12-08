@@ -95,6 +95,10 @@ describe("Comparison review + AI", () => {
     // select change #2 (no insight in seeded ai-1, which has chg-1 and chg-3)
     const twos = await screen.findAllByText("#2");
     fireEvent.click(twos[0]);
+    // AI insight content now lives in its own detail tab.
+    const aiTabs = await screen.findAllByRole("tab", { name: "AI insight" });
+    fireEvent.mouseDown(aiTabs[0]);
+    fireEvent.click(aiTabs[0]);
     expect((await screen.findAllByText(/Not analyzed by AI/i)).length).toBeGreaterThan(0);
   });
 

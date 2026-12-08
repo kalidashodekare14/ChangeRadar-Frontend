@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ArrowLeft, Keyboard } from "lucide-react";
+import { ArrowLeft, Keyboard, PanelRight, PanelRightClose, PanelRightOpen } from "lucide-react";
 import { toast } from "sonner";
 import { PageHeader } from "@/shared/PageHeader";
 import { EmptyState } from "@/shared/EmptyState";
@@ -16,6 +16,7 @@ import { SeverityBadge } from "@/shared/SeverityBadge";
 import { Button } from "@/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/ui/sheet";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ui/tabs";
 import { cn } from "@/lib/utils";
 import { getApiErrorMessage } from "@/lib/api/formErrors";
@@ -38,6 +39,7 @@ import {
   type ReviewStatus,
 } from "../types";
 import { makeChangesCacheKey } from "../lib/paging";
+import { buildSideSegments, focusSideSegments } from "../lib/inlineDiff";
 import { useSparseChanges } from "../lib/useSparseChanges";
 import { AiAnalysisPanel } from "./AiAnalysisPanel";
 
@@ -61,22 +63,22 @@ function InlineDiffText({ change }: { change: ComparisonChangeDto }) {
   if (!ops || ops.length === 0) {
     // fallback to old/new plain text
     const text = change.newText ?? change.oldText ?? "";
-    return <span className="whitespace-pre-wrap break-words">{text || "—"}</span>;
+    return <span className="whitespace-pre-wrap break-words text-[13px] leading-6">{text || "—"}</span>;
   }
   return (
-    <span className="whitespace-pre-wrap break-words">
+    <span className="whitespace-pre-wrap break-words text-[13px] leading-6">
       {ops.map((op, i) => {
         const kind = (op.op || "").toLowerCase();
         if (kind === "insert" || kind === "add" || kind === "added") {
           return (
-            <span key={i} className="bg-diff-added-bg text-diff-added-fg">
+            <span key={i} className="rounded-sm bg-diff-added-bg px-0.5 text-diff-added-fg">
               {op.text}
             </span>
           );
         }
         if (kind === "delete" || kind === "remove" || kind === "removed") {
           return (
-            <span key={i} className="bg-diff-removed-bg text-diff-removed-fg line-through">
+            <span key={i} className="rounded-sm bg-diff-removed-bg px-0.5 text-diff-removed-fg line-through">
               {op.text}
             </span>
           );
@@ -87,13 +89,64 @@ function InlineDiffText({ change }: { change: ComparisonChangeDto }) {
   );
 }
 
-function SideValue({ change, side }: { change: ComparisonChangeDto; side: "old" | "new" }) {
-  const text = side === "old" ? change.oldText : change.newText;
-  const isAdded = change.category === "ADDED";
-  const isRemoved = change.category === "REMOVED";
-  if (side === "old" && isAdded) return <span className="text-muted-foreground italic">No previous value</span>;
-  if (side === "new" && isRemoved) return <span className="text-muted-foreground italic">Removed</span>;
-  return <span className="whitespace-pre-wrap break-words">{text?.trim() ? text : "—"}</span>;
+function DiffSideText({
+  change,
+  side,
+  focus,
+}: {
+  change: ComparisonChangeDto;
+  side: "old" | "new";
+  focus: boolean;
+}) {
+  if (side === "old" && change.category === "ADDED") {
+    return <span className="text-[13px] leading-6 text-muted-foreground italic">No previous value</span>;
+  }
+  if (side === "new" && change.category === "REMOVED") {
+    return <span className="text-[13px] leading-6 text-muted-foreground italic">Removed</span>;
+  }
+
+  const segments = buildSideSegments(change, side);
+  const visible = focus ? focusSideSegments(segments) : segments;
+
+  if (visible.length === 0) {
+    return (
+      <span className="text-[13px] leading-6 text-muted-foreground italic">
+        {focus ? "No changed text on this side" : "—"}
+      </span>
+    );
+  }
+
+  return (
+    <span className="whitespace-pre-wrap break-words text-[13px] leading-6">
+      {visible.map((segment, i) => {
+        if (segment.kind === "added") {
+          return (
+            <span key={i} className="rounded-sm bg-diff-added-bg px-0.5 text-diff-added-fg">
+              {segment.text}
+            </span>
+          );
+        }
+        if (segment.kind === "removed") {
+          return (
+            <span
+              key={i}
+              className="rounded-sm bg-diff-removed-bg px-0.5 text-diff-removed-fg line-through decoration-diff-removed-fg/70"
+            >
+              {segment.text}
+            </span>
+          );
+        }
+        if (segment.kind === "context") {
+          return (
+            <span key={i} className="px-0.5 text-muted-foreground">
+              {segment.text}
+            </span>
+          );
+        }
+        return <span key={i}>{segment.text}</span>;
+      })}
+    </span>
+  );
 }
 
 function ChangeRowSummary({ change }: { change: ComparisonChangeDto }) {
@@ -126,9 +179,14 @@ export function ComparisonViewer({
   const [reviewNoteDraft, setReviewNoteDraft] = React.useState("");
   const [reviewNoteDirty, setReviewNoteDirty] = React.useState(false);
   const [selectedAnalysisId, setSelectedAnalysisId] = React.useState<string | null>(null);
+  const [detailsOpen, setDetailsOpen] = React.useState(false);
+  const [detailsSheetOpen, setDetailsSheetOpen] = React.useState(false);
+  const [focusDiff, setFocusDiff] = React.useState(false);
 
   const listParentRef = React.useRef<HTMLDivElement | null>(null);
   const diffParentRef = React.useRef<HTMLDivElement | null>(null);
+  const mobileDiffParentRef = React.useRef<HTMLDivElement | null>(null);
+  const mobileListParentRef = React.useRef<HTMLDivElement | null>(null);
 
   const role = useWorkspaceRole(workspaceId);
   const canReview = role.hasPermission(WORKSPACE_PERMISSIONS.reviewUpdate);
@@ -136,7 +194,7 @@ export function ComparisonViewer({
   const canManageSettings = role.hasPermission(WORKSPACE_PERMISSIONS.workspaceUpdate);
   const workspaceAiEnabled = role.workspace?.settings?.aiEnabled !== false;
 
-  const { data: comparison, isLoading, isFetching, error, refetch } = useGetComparisonQuery({
+  const { data: comparison, isLoading, isFetching, isError, error, refetch } = useGetComparisonQuery({
     workspaceId,
     runId: comparisonId,
   });
@@ -220,6 +278,8 @@ export function ComparisonViewer({
     fetchPage,
     enabled: comparison?.status === "COMPLETED" && total > 0,
   });
+  const getSparseItem = sparse.getItem;
+  const ensureSparseIndex = sparse.ensureIndex;
 
   const listVirtualizer = useVirtualizer({
     count: total,
@@ -234,6 +294,67 @@ export function ComparisonViewer({
     estimateSize: () => 160,
     overscan: 6,
   });
+
+  // The mobile tab renders a second diff stream. It must not share the desktop
+  // virtualizer, otherwise the `display:none` copy measures rows at height 0 and
+  // collapses every row to the same offset (causing overlapping headers).
+  const mobileDiffVirtualizer = useVirtualizer({
+    count: total,
+    getScrollElement: () => mobileDiffParentRef.current,
+    estimateSize: () => 160,
+    overscan: 6,
+  });
+
+  // Same reasoning for the mobile changes tab: it renders a second copy of the
+  // list while the standalone Changes card is also mounted.
+  const mobileListVirtualizer = useVirtualizer({
+    count: total,
+    getScrollElement: () => mobileListParentRef.current,
+    estimateSize: () => 72,
+    overscan: 8,
+  });
+
+  // Prefetch pages for the rows that are actually mounted in each virtualized
+  // list. Reading the virtual items is render-safe; the actual store updates
+  // happen in an effect after commit instead of during render.
+  const listVirtualItems = listVirtualizer.getVirtualItems();
+  const diffVirtualItems = diffVirtualizer.getVirtualItems();
+  const mobileDiffVirtualItems = mobileDiffVirtualizer.getVirtualItems();
+  const mobileListVirtualItems = mobileListVirtualizer.getVirtualItems();
+  const listVisibleKey = listVirtualItems.length
+    ? `${listVirtualItems[0].index}:${listVirtualItems[listVirtualItems.length - 1].index}`
+    : "";
+  const diffVisibleKey = diffVirtualItems.length
+    ? `${diffVirtualItems[0].index}:${diffVirtualItems[diffVirtualItems.length - 1].index}`
+    : "";
+  const mobileDiffVisibleKey = mobileDiffVirtualItems.length
+    ? `${mobileDiffVirtualItems[0].index}:${mobileDiffVirtualItems[mobileDiffVirtualItems.length - 1].index}`
+    : "";
+  const mobileListVisibleKey = mobileListVirtualItems.length
+    ? `${mobileListVirtualItems[0].index}:${mobileListVirtualItems[mobileListVirtualItems.length - 1].index}`
+    : "";
+
+  React.useEffect(() => {
+    if (!listVisibleKey && !mobileListVisibleKey) return;
+    const ranges = [listVisibleKey, mobileListVisibleKey].filter(Boolean);
+    for (const key of ranges) {
+      const [start, end] = key.split(":").map(Number);
+      for (let i = start; i <= end; i += 1) {
+        ensureSparseIndex(i);
+      }
+    }
+  }, [listVisibleKey, mobileListVisibleKey, ensureSparseIndex]);
+
+  React.useEffect(() => {
+    if (!diffVisibleKey && !mobileDiffVisibleKey) return;
+    const ranges = [diffVisibleKey, mobileDiffVisibleKey].filter(Boolean);
+    for (const key of ranges) {
+      const [start, end] = key.split(":").map(Number);
+      for (let i = start; i <= end; i += 1) {
+        ensureSparseIndex(i);
+      }
+    }
+  }, [diffVisibleKey, mobileDiffVisibleKey, ensureSparseIndex]);
 
   const updateParams = React.useCallback(
     (updates: Record<string, string | null>, mode: "push" | "replace" = "replace") => {
@@ -276,6 +397,8 @@ export function ComparisonViewer({
         sparse.prefetchAroundIndex(detail.indexInFilter);
         listVirtualizer.scrollToIndex(detail.indexInFilter, { align: "center" });
         diffVirtualizer.scrollToIndex(detail.indexInFilter, { align: "center" });
+        mobileDiffVirtualizer.scrollToIndex(detail.indexInFilter, { align: "center" });
+        mobileListVirtualizer.scrollToIndex(detail.indexInFilter, { align: "center" });
       } catch {
         if (!cancelled) setSelectionNotice("Could not resolve the selected change.");
       }
@@ -294,10 +417,12 @@ export function ComparisonViewer({
       sparse.prefetchAroundIndex(index);
       listVirtualizer.scrollToIndex(index, { align: "auto" });
       diffVirtualizer.scrollToIndex(index, { align: "auto" });
+      mobileDiffVirtualizer.scrollToIndex(index, { align: "auto" });
+      mobileListVirtualizer.scrollToIndex(index, { align: "auto" });
       if (item?.id) updateParams({ change: item.id }, mode);
       else updateParams({ change: null }, mode);
     },
-    [sparse, listVirtualizer, diffVirtualizer, updateParams],
+    [sparse, listVirtualizer, diffVirtualizer, mobileDiffVirtualizer, mobileListVirtualizer, updateParams],
   );
 
   // When an item becomes loaded after selection by index, sync URL.
@@ -385,7 +510,13 @@ export function ComparisonViewer({
 
 
   const selectedItem = selectedIndex !== null ? sparse.getItem(selectedIndex) : undefined;
-  if (selectedIndex !== null && !selectedItem) sparse.ensureIndex(selectedIndex);
+
+  // If the selected row's page is not loaded yet, request it after commit.
+  React.useEffect(() => {
+    if (selectedIndex === null) return;
+    if (getSparseItem(selectedIndex)) return;
+    ensureSparseIndex(selectedIndex);
+  }, [selectedIndex, getSparseItem, ensureSparseIndex]);
 
   const selectedInsights = React.useMemo(() => {
     if (!selectedItem || !selectedAnalysis || selectedAnalysis.status !== "COMPLETED") return [];
@@ -403,6 +534,268 @@ export function ComparisonViewer({
     return { total: totalCount, reviewed, needsAttention };
   }, [comparison?.summary]);
 
+  const detailBody = selectedIndex === null ? (
+          <p className="text-sm text-muted-foreground">Select a change to see details. Use <kbd className="rounded border border-border px-1">j</kbd>/<kbd className="rounded border border-border px-1">k</kbd> to navigate.</p>
+        ) : !selectedItem ? (
+          <div className="space-y-2 animate-pulse">
+            <div className="h-4 w-32 rounded bg-muted" />
+            <div className="h-16 w-full rounded bg-muted" />
+          </div>
+        ) : (
+          <div className="flex h-full min-h-0 flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="shrink-0"><CategoryBadge category={selectedItem.category} /></span>
+              {selectedItem.severity ? <span className="shrink-0"><SeverityBadge severity={selectedItem.severity} /></span> : <span className="text-xs text-muted-foreground">No severity</span>}
+              {selectedItem.review?.status ? <span className="shrink-0"><StatusBadge status={selectedItem.review.status} /></span> : null}
+              <span className="ml-auto shrink-0 text-xs text-muted-foreground">#{selectedItem.sequenceNumber}</span>
+            </div>
+
+            <Tabs defaultValue="review" className="flex min-h-0 flex-1 flex-col">
+              <TabsList className="grid w-full shrink-0 grid-cols-3">
+                <TabsTrigger value="review">Review</TabsTrigger>
+                <TabsTrigger value="ai">AI insight</TabsTrigger>
+                <TabsTrigger value="evidence">Evidence</TabsTrigger>
+              </TabsList>
+
+              <div className="mt-3 min-h-0 flex-1 overflow-y-auto pr-1">
+                <TabsContent value="review" className="mt-0 space-y-3">
+                  <div className="space-y-2 rounded-md border border-border bg-muted/20 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Review</p>
+                      {selectedItem.review?.reviewedAt ? (
+                        <p className="text-xs text-muted-foreground">
+                          {selectedItem.review.reviewedBy?.name ? `By ${selectedItem.review.reviewedBy.name}` : "Reviewed"} · {formatDate(selectedItem.review.reviewedAt)}
+                        </p>
+                      ) : null}
+                    </div>
+                    {canReview ? (
+                      <>
+                        <div className="flex flex-wrap gap-2">
+                          {(["REVIEWED", "NEEDS_ATTENTION", "IGNORED", "UNREVIEWED"] as const).map((status) => (
+                            <Button
+                              key={status}
+                              type="button"
+                              size="sm"
+                              variant={selectedItem.review?.status === status ? "default" : "outline"}
+                              disabled={updateReviewState.isLoading}
+                              onClick={() => void handleReviewStatus(status)}
+                            >
+                              {status === "NEEDS_ATTENTION" ? "Needs attention" : status.charAt(0) + status.slice(1).toLowerCase()}
+                            </Button>
+                          ))}
+                        </div>
+                        <label className="block text-sm">
+                          <span className="mb-1 block text-muted-foreground">Note (optional)</span>
+                          <textarea
+                            className="min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                            value={reviewNoteDraft}
+                            maxLength={2000}
+                            onChange={(e) => { setReviewNoteDraft(e.target.value); setReviewNoteDirty(true); }}
+                            placeholder="Add a review note"
+                          />
+                        </label>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-xs text-muted-foreground">{reviewNoteDraft.length}/2000</p>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            disabled={updateReviewState.isLoading}
+                            onClick={() => void handleReviewStatus((selectedItem.review?.status as ReviewStatus) || "UNREVIEWED")}
+                          >
+                            Save note
+                          </Button>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="space-y-1 text-sm">
+                        <p className="text-foreground">Status: {(selectedItem.review?.status ?? "UNREVIEWED").replaceAll("_", " ")}</p>
+                        {selectedItem.review?.note ? <p className="whitespace-pre-wrap text-muted-foreground">{selectedItem.review.note}</p> : <p className="text-muted-foreground">No review note.</p>}
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="ai" className="mt-0 space-y-2">
+                  <div className="space-y-2 rounded-md border border-border p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">AI insight (potential impact)</p>
+                      <span className="text-xs text-muted-foreground">Not guaranteed fact</span>
+                    </div>
+                    {!selectedAnalysis ? (
+                      <p className="text-sm text-muted-foreground">No AI analysis selected yet.</p>
+                    ) : selectedAnalysis.status !== "COMPLETED" ? (
+                      <p className="text-sm text-muted-foreground">AI insights are available when analysis completes.</p>
+                    ) : selectedInsights.length === 0 ? (
+                      <p className="text-sm text-muted-foreground">Not analyzed by AI.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {selectedInsights.map((ins) => (
+                          <div key={ins.id} className="rounded-md border border-border bg-muted/20 p-2">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{ins.type.replaceAll("_", " ")}</span>
+                              {ins.severity ? <SeverityBadge severity={ins.severity} /> : null}
+                              {ins.isUncertain ? <span className="rounded-md bg-status-queued-bg px-2 py-0.5 text-xs font-medium text-status-queued-fg">Uncertain</span> : null}
+                              {typeof ins.confidenceScore === "number" ? <span className="text-xs text-muted-foreground">Confidence: {Math.round(ins.confidenceScore * 100)}%</span> : null}
+                            </div>
+                            {ins.title ? <p className="mt-1 text-sm font-medium text-foreground">{ins.title}</p> : null}
+                            <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{ins.content}</p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </TabsContent>
+
+                <TabsContent value="evidence" className="mt-0 space-y-3">
+                  <div className="rounded-md border border-border p-3">
+                    <p className="text-xs font-medium text-muted-foreground">Category / marker</p>
+                    <p className="text-sm text-foreground">{selectedItem.category} ({getCategoryMarker(selectedItem.category)})</p>
+                  </div>
+                  <div className="rounded-md border border-border p-3">
+                    <p className="text-xs font-medium text-muted-foreground">Metadata</p>
+                    <p className="break-words text-sm text-foreground">{selectedItem.metadata?.signals?.join(", ") || selectedItem.metadata?.structuralKind || selectedItem.metadata?.blockType || "No metadata signals."}</p>
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">Verified evidence</p>
+                    {selectedItem.evidence?.length ? selectedItem.evidence.map((ev) => (
+                      <div key={ev.id} className="rounded-md border border-border bg-muted/30 p-2">
+                        <p className="text-xs text-muted-foreground">{ev.evidenceType}{ev.page ? ` · page ${ev.page}` : ""}</p>
+                        {ev.sectionPath?.length ? <p className="text-xs text-muted-foreground">{ev.sectionPath.join(" / ")}</p> : null}
+                        {ev.excerpt ? <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">{ev.excerpt}</p> : null}
+                      </div>
+                    )) : <p className="text-sm text-muted-foreground">No evidence records.</p>}
+                  </div>
+                  <div className="space-y-2">
+                    <p className="text-xs font-medium text-muted-foreground">Show in document</p>
+                    <div className="flex flex-wrap gap-2">
+                      {(() => {
+                        const pickBlockId = (loc: unknown): string | null => {
+                          if (!loc || typeof loc !== "object") return null;
+                          const rec = loc as Record<string, unknown>;
+                          const v = rec.blockId ?? rec.block_id ?? rec.id;
+                          return typeof v === "string" && v ? v : null;
+                        };
+                        const sourceBlock = pickBlockId(selectedItem.oldLocation);
+                        const targetBlock = pickBlockId(selectedItem.newLocation);
+                        const sourceHref = `/w/${workspaceId}/documents/${comparison!.document.id}/versions/${comparison!.sourceVersion.id}${sourceBlock ? `?block=${encodeURIComponent(sourceBlock)}` : ""}`;
+                        const targetHref = `/w/${workspaceId}/documents/${comparison!.document.id}/versions/${comparison!.targetVersion.id}${targetBlock ? `?block=${encodeURIComponent(targetBlock)}` : ""}`;
+                        return (
+                          <>
+                            <Button asChild size="sm" variant="outline">
+                              <Link href={sourceHref}>Source v{comparison!.sourceVersion.versionNumber}{sourceBlock ? " (block)" : ""}</Link>
+                            </Button>
+                            <Button asChild size="sm" variant="outline">
+                              <Link href={targetHref}>Target v{comparison!.targetVersion.versionNumber}{targetBlock ? " (block)" : ""}</Link>
+                            </Button>
+                          </>
+                        );
+                      })()}
+                    </div>
+                    <p className="text-xs text-muted-foreground">Opens the version preview. When a block reference is available, it deep-links with <code>?block=</code>.</p>
+                  </div>
+                </TabsContent>
+              </div>
+            </Tabs>
+          </div>
+        );
+
+  const detailPanel = (
+    <Card className="flex h-full min-h-0 flex-col">
+      <CardHeader className="shrink-0">
+        <CardTitle className="text-base">Change details</CardTitle>
+        <CardDescription>Evidence, review, and AI insight for the selected change.</CardDescription>
+      </CardHeader>
+      <CardContent className="min-h-0 flex-1 pt-0">{detailBody}</CardContent>
+    </Card>
+  );
+
+  const reviewStatusForIndicator = selectedItem?.review?.status ?? "UNREVIEWED";
+  const reviewDotClass =
+    reviewStatusForIndicator === "REVIEWED"
+      ? "bg-status-completed-fg"
+      : reviewStatusForIndicator === "NEEDS_ATTENTION"
+        ? "bg-status-failed-fg"
+        : reviewStatusForIndicator === "IGNORED"
+          ? "bg-status-cancelled-fg"
+          : "bg-status-queued-fg";
+
+  const detailsIndicator = selectedItem ? (
+    <span
+      className="inline-flex items-center gap-1 rounded-full bg-background/20 px-1.5 py-0.5 text-[11px] font-medium leading-none"
+      title={reviewStatusForIndicator.replaceAll("_", " ")}
+    >
+      <span className={cn("h-1.5 w-1.5 rounded-full", reviewDotClass)} aria-hidden="true" />
+      #{selectedItem.sequenceNumber}
+      <span className="sr-only">{reviewStatusForIndicator.replaceAll("_", " ")}</span>
+    </span>
+  ) : null;
+
+  const desktopDetailsButton = (
+    <Button
+      type="button"
+      size="sm"
+      variant={detailsOpen ? "secondary" : "outline"}
+      aria-controls="change-details-panel"
+      aria-expanded={detailsOpen}
+      onClick={() => setDetailsOpen((open) => !open)}
+    >
+      {detailsOpen ? (
+        <PanelRightClose className="h-4 w-4" aria-hidden="true" />
+      ) : (
+        <PanelRightOpen className="h-4 w-4" aria-hidden="true" />
+      )}
+      Details
+      {detailsIndicator}
+    </Button>
+  );
+
+  const sheetDetailsButton = (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      aria-haspopup="dialog"
+      aria-expanded={detailsSheetOpen}
+      onClick={() => setDetailsSheetOpen(true)}
+    >
+      <PanelRight className="h-4 w-4" aria-hidden="true" />
+      Details
+      {detailsIndicator}
+    </Button>
+  );
+
+  const densityToggle = view === "split" ? (
+    <div
+      role="group"
+      aria-label="Diff display level"
+      className="inline-flex items-center rounded-md border border-border bg-background p-0.5"
+    >
+      <button
+        type="button"
+        aria-pressed={!focusDiff}
+        onClick={() => setFocusDiff(false)}
+        className={cn(
+          "rounded px-2 py-1 text-xs font-medium transition-colors",
+          !focusDiff ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+        )}
+      >
+        Full paragraph
+      </button>
+      <button
+        type="button"
+        aria-pressed={focusDiff}
+        onClick={() => setFocusDiff(true)}
+        className={cn(
+          "rounded px-2 py-1 text-xs font-medium transition-colors",
+          focusDiff ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+        )}
+      >
+        Focus diff
+      </button>
+    </div>
+  ) : null;
+
   if (!comparison) {
     return (
       <div className="space-y-4">
@@ -414,7 +807,7 @@ export function ComparisonViewer({
             </Link>
           </Button>
         </div>
-        {isLoading || isFetching ? (
+        {isLoading || isFetching || !isError ? (
           <div className="space-y-4" aria-busy="true" aria-label="Loading comparison">
             <LoadingSkeleton className="h-8 w-64" />
             <LoadingSkeleton className="h-4 w-96 max-w-full" />
@@ -433,166 +826,6 @@ export function ComparisonViewer({
       </div>
     );
   }
-
-  const detailPanel = (
-    <Card className="h-full">
-      <CardHeader>
-        <CardTitle className="text-base">Change details</CardTitle>
-        <CardDescription>Evidence, review, and AI insight for the selected change.</CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {selectedIndex === null ? (
-          <p className="text-sm text-muted-foreground">Select a change to see details. Use <kbd className="rounded border border-border px-1">j</kbd>/<kbd className="rounded border border-border px-1">k</kbd> to navigate.</p>
-        ) : !selectedItem ? (
-          <div className="space-y-2 animate-pulse">
-            <div className="h-4 w-32 rounded bg-muted" />
-            <div className="h-16 w-full rounded bg-muted" />
-          </div>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <CategoryBadge category={selectedItem.category} />
-              {selectedItem.severity ? <SeverityBadge severity={selectedItem.severity} /> : <span className="text-xs text-muted-foreground">No severity</span>}
-              {selectedItem.review?.status ? <StatusBadge status={selectedItem.review.status} /> : null}
-            </div>
-
-            <div className="space-y-2 rounded-md border border-border bg-muted/20 p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Review</p>
-                {selectedItem.review?.reviewedAt ? (
-                  <p className="text-xs text-muted-foreground">
-                    {selectedItem.review.reviewedBy?.name ? `By ${selectedItem.review.reviewedBy.name}` : "Reviewed"} · {formatDate(selectedItem.review.reviewedAt)}
-                  </p>
-                ) : null}
-              </div>
-              {canReview ? (
-                <>
-                  <div className="flex flex-wrap gap-2">
-                    {(["REVIEWED", "NEEDS_ATTENTION", "IGNORED", "UNREVIEWED"] as const).map((status) => (
-                      <Button
-                        key={status}
-                        type="button"
-                        size="sm"
-                        variant={selectedItem.review?.status === status ? "default" : "outline"}
-                        disabled={updateReviewState.isLoading}
-                        onClick={() => void handleReviewStatus(status)}
-                      >
-                        {status === "NEEDS_ATTENTION" ? "Needs attention" : status.charAt(0) + status.slice(1).toLowerCase()}
-                      </Button>
-                    ))}
-                  </div>
-                  <label className="block text-sm">
-                    <span className="mb-1 block text-muted-foreground">Note (optional)</span>
-                    <textarea
-                      className="min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-                      value={reviewNoteDraft}
-                      maxLength={2000}
-                      onChange={(e) => { setReviewNoteDraft(e.target.value); setReviewNoteDirty(true); }}
-                      placeholder="Add a review note"
-                    />
-                  </label>
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-xs text-muted-foreground">{reviewNoteDraft.length}/2000</p>
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="secondary"
-                      disabled={updateReviewState.isLoading}
-                      onClick={() => void handleReviewStatus((selectedItem.review?.status as ReviewStatus) || "UNREVIEWED")}
-                    >
-                      Save note
-                    </Button>
-                  </div>
-                </>
-              ) : (
-                <div className="space-y-1 text-sm">
-                  <p className="text-foreground">Status: {(selectedItem.review?.status ?? "UNREVIEWED").replaceAll("_", " ")}</p>
-                  {selectedItem.review?.note ? <p className="whitespace-pre-wrap text-muted-foreground">{selectedItem.review.note}</p> : <p className="text-muted-foreground">No review note.</p>}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-2 rounded-md border border-border p-3">
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">AI insight (potential impact)</p>
-                <span className="text-xs text-muted-foreground">Not guaranteed fact</span>
-              </div>
-              {!selectedAnalysis ? (
-                <p className="text-sm text-muted-foreground">No AI analysis selected yet.</p>
-              ) : selectedAnalysis.status !== "COMPLETED" ? (
-                <p className="text-sm text-muted-foreground">AI insights are available when analysis completes.</p>
-              ) : selectedInsights.length === 0 ? (
-                <p className="text-sm text-muted-foreground">Not analyzed by AI.</p>
-              ) : (
-                <div className="space-y-2">
-                  {selectedInsights.map((ins) => (
-                    <div key={ins.id} className="rounded-md border border-border bg-muted/20 p-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">{ins.type.replaceAll("_", " ")}</span>
-                        {ins.severity ? <SeverityBadge severity={ins.severity} /> : null}
-                        {ins.isUncertain ? <span className="rounded-md bg-status-queued-bg px-2 py-0.5 text-xs font-medium text-status-queued-fg">Uncertain</span> : null}
-                        {typeof ins.confidenceScore === "number" ? <span className="text-xs text-muted-foreground">Confidence: {Math.round(ins.confidenceScore * 100)}%</span> : null}
-                      </div>
-                      {ins.title ? <p className="mt-1 text-sm font-medium text-foreground">{ins.title}</p> : null}
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-foreground">{ins.content}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Category / marker</p>
-              <p className="text-sm text-foreground">{selectedItem.category} ({getCategoryMarker(selectedItem.category)})</p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-muted-foreground">Metadata</p>
-              <p className="text-sm text-foreground">{selectedItem.metadata?.signals?.join(", ") || selectedItem.metadata?.structuralKind || selectedItem.metadata?.blockType || "No metadata signals."}</p>
-            </div>
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Verified evidence</p>
-              {selectedItem.evidence?.length ? selectedItem.evidence.map((ev) => (
-                <div key={ev.id} className="rounded-md border border-border bg-muted/30 p-2">
-                  <p className="text-xs text-muted-foreground">{ev.evidenceType}{ev.page ? ` · page ${ev.page}` : ""}</p>
-                  {ev.sectionPath?.length ? <p className="text-xs text-muted-foreground">{ev.sectionPath.join(" / ")}</p> : null}
-                  {ev.excerpt ? <p className="mt-1 text-sm text-foreground whitespace-pre-wrap">{ev.excerpt}</p> : null}
-                </div>
-              )) : <p className="text-sm text-muted-foreground">No evidence records.</p>}
-            </div>
-            <div className="space-y-2">
-              <p className="text-xs font-medium text-muted-foreground">Show in document</p>
-              <div className="flex flex-wrap gap-2">
-                {(() => {
-                  const pickBlockId = (loc: unknown): string | null => {
-                    if (!loc || typeof loc !== "object") return null;
-                    const rec = loc as Record<string, unknown>;
-                    const v = rec.blockId ?? rec.block_id ?? rec.id;
-                    return typeof v === "string" && v ? v : null;
-                  };
-                  const sourceBlock = pickBlockId(selectedItem.oldLocation);
-                  const targetBlock = pickBlockId(selectedItem.newLocation);
-                  const sourceHref = `/w/${workspaceId}/documents/${comparison!.document.id}/versions/${comparison!.sourceVersion.id}${sourceBlock ? `?block=${encodeURIComponent(sourceBlock)}` : ""}`;
-                  const targetHref = `/w/${workspaceId}/documents/${comparison!.document.id}/versions/${comparison!.targetVersion.id}${targetBlock ? `?block=${encodeURIComponent(targetBlock)}` : ""}`;
-                  return (
-                    <>
-                      <Button asChild size="sm" variant="outline">
-                        <Link href={sourceHref}>Source v{comparison!.sourceVersion.versionNumber}{sourceBlock ? " (block)" : ""}</Link>
-                      </Button>
-                      <Button asChild size="sm" variant="outline">
-                        <Link href={targetHref}>Target v{comparison!.targetVersion.versionNumber}{targetBlock ? " (block)" : ""}</Link>
-                      </Button>
-                    </>
-                  );
-                })()}
-              </div>
-              <p className="text-xs text-muted-foreground">Opens the version preview. When a block reference is available, it deep-links with <code>?block=</code>.</p>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
-  );
-
   const isCompleted = comparison.status === "COMPLETED";
   const isProcessing = comparison.status === "QUEUED" || comparison.status === "PROCESSING";
   const isFailed = comparison.status === "FAILED" || comparison.status === "CANCELLED";
@@ -603,11 +836,12 @@ export function ComparisonViewer({
     setSelectionNotice(null);
   };
 
-  const renderChangeListItems = () =>
-    listVirtualizer.getVirtualItems().map((virtualRow) => {
+  const renderChangeListItems = (
+    virtualItems: Array<{ index: number; key: React.Key; start: number; size: number }>,
+  ) =>
+    virtualItems.map((virtualRow) => {
       const index = virtualRow.index;
       const item = sparse.getItem(index);
-      if (!item) sparse.ensureIndex(index);
       const selected = selectedIndex === index;
       return (
         <button
@@ -640,17 +874,19 @@ export function ComparisonViewer({
       );
     });
 
-  const renderDiffItems = () =>
-    diffVirtualizer.getVirtualItems().map((virtualRow) => {
+  const renderDiffItems = (
+    virtualItems: Array<{ index: number; key: React.Key; start: number }>,
+    measureElement: (node: HTMLDivElement | null) => void,
+  ) =>
+    virtualItems.map((virtualRow) => {
       const index = virtualRow.index;
       const item = sparse.getItem(index);
-      if (!item) sparse.ensureIndex(index);
       const selected = selectedIndex === index;
       return (
         <div
           key={virtualRow.key}
           data-index={index}
-          ref={diffVirtualizer.measureElement}
+          ref={measureElement}
           className={cn("absolute left-0 top-0 w-full border-b border-border p-3", selected && "bg-accent/30")}
           style={{ transform: `translateY(${virtualRow.start}px)` }}
           onClick={() => item && onSelectIndex(index, "push")}
@@ -664,32 +900,46 @@ export function ComparisonViewer({
           tabIndex={0}
         >
           {item ? (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-xs text-muted-foreground">#{item.sequenceNumber}</span>
-                <CategoryBadge category={item.category} />
-                {item.severity ? <SeverityBadge severity={item.severity} /> : null}
-                <span className="text-xs text-muted-foreground">Marker: {getCategoryMarker(item.category)}</span>
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span className="shrink-0 text-xs font-medium text-muted-foreground">#{item.sequenceNumber}</span>
+                <span className="shrink-0"><CategoryBadge category={item.category} /></span>
+                {item.severity ? <span className="shrink-0"><SeverityBadge severity={item.severity} /></span> : null}
+                <span className="ml-auto shrink-0 whitespace-nowrap text-xs text-muted-foreground">Marker: {getCategoryMarker(item.category)}</span>
               </div>
               {view === "split" ? (
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-md border border-border bg-background p-3">
-                    <p className="mb-1 text-xs font-medium text-muted-foreground">Source (v{comparison!.sourceVersion.versionNumber})</p>
-                    <SideValue change={item} side="old" />
+                <div className="grid min-w-0 gap-2 sm:gap-3 md:grid-cols-2">
+                  <div className="flex min-w-0 flex-col overflow-hidden rounded-md border border-border bg-background">
+                    <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-1.5">
+                      <p className="truncate text-xs font-medium text-muted-foreground">
+                        Source (v{comparison!.sourceVersion.versionNumber})
+                      </p>
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-diff-removed-fg" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1 p-3">
+                      <DiffSideText change={item} side="old" focus={focusDiff} />
+                    </div>
                   </div>
-                  <div className="rounded-md border border-border bg-background p-3">
-                    <p className="mb-1 text-xs font-medium text-muted-foreground">Target (v{comparison!.targetVersion.versionNumber})</p>
-                    <SideValue change={item} side="new" />
+                  <div className="flex min-w-0 flex-col overflow-hidden rounded-md border border-border bg-background">
+                    <div className="flex items-center justify-between gap-2 border-b border-border bg-muted/30 px-3 py-1.5">
+                      <p className="truncate text-xs font-medium text-muted-foreground">
+                        Target (v{comparison!.targetVersion.versionNumber})
+                      </p>
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-diff-added-fg" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1 p-3">
+                      <DiffSideText change={item} side="new" focus={focusDiff} />
+                    </div>
                   </div>
                 </div>
               ) : (
-                <div className="rounded-md border border-border bg-background p-3">
+                <div className="min-w-0 rounded-md border border-border bg-background p-3">
                   <p className="mb-1 text-xs font-medium text-muted-foreground">Unified diff</p>
                   <InlineDiffText change={item} />
                 </div>
               )}
               {item.evidence?.length ? (
-                <div className="text-xs text-muted-foreground">
+                <div className="break-words text-xs text-muted-foreground">
                   Evidence: {item.evidence.map((ev) => ev.sectionPath?.join(" / ") || ev.evidenceType).filter(Boolean).join("; ")}
                 </div>
               ) : null}
@@ -816,67 +1066,103 @@ export function ComparisonViewer({
           ) : total === 0 ? (
             <EmptyState title="No changes found" description="No comparison changes match the current filters." />
           ) : (
-            <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)_320px]">
-              <Card className="min-w-0">
-                <CardHeader className="pb-2">
+            <div
+              className={cn(
+                "grid min-w-0 gap-4",
+                "lg:grid-cols-[260px_minmax(0,1fr)]",
+                detailsOpen
+                  ? "xl:grid-cols-[280px_minmax(0,1fr)_360px]"
+                  : "xl:grid-cols-[280px_minmax(0,1fr)]",
+              )}
+            >
+              <Card className="hidden min-w-0 flex-col lg:flex">
+                <CardHeader className="shrink-0 pb-2">
                   <CardTitle className="text-base">Changes</CardTitle>
                   <CardDescription>{total} change{total === 1 ? "" : "s"} (paged)</CardDescription>
                 </CardHeader>
-                <CardContent className="p-0">
-                  <div ref={listParentRef} className="h-[70vh] overflow-auto" aria-label="Change list">
+                <CardContent className="min-w-0 flex-1 p-0">
+                  <div ref={listParentRef} className="h-[70vh] min-w-0 overflow-auto" aria-label="Change list">
                     <div style={{ height: `${listVirtualizer.getTotalSize()}px`, position: "relative" }}>
-                      {renderChangeListItems()}
+                      {renderChangeListItems(listVirtualItems)}
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="min-w-0">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">Diff</CardTitle>
-                  <CardDescription>{view === "split" ? "Side-by-side view" : "Unified view"} with virtualized loading.</CardDescription>
+              <Card className="flex min-w-0 flex-col">
+                <CardHeader className="shrink-0 pb-3">
+                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                    <div className="min-w-0">
+                      <CardTitle className="text-base">Diff</CardTitle>
+                      <CardDescription>
+                        {view === "split" ? "Side-by-side Source and Target" : "Unified view"} with virtualized loading.
+                      </CardDescription>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {densityToggle}
+                      <div className="hidden xl:block">{desktopDetailsButton}</div>
+                      <div className="xl:hidden">{sheetDetailsButton}</div>
+                    </div>
+                  </div>
                 </CardHeader>
-                <CardContent className="p-0">
-                  <div className="hidden md:block">
-                    <div ref={diffParentRef} className="h-[70vh] overflow-auto" aria-label="Diff stream">
+                <CardContent className="min-w-0 flex-1 p-0">
+                  <div className="hidden min-w-0 lg:block">
+                    <div ref={diffParentRef} className="h-[70vh] min-w-0 overflow-auto" aria-label="Diff stream">
                       <div style={{ height: `${diffVirtualizer.getTotalSize()}px`, position: "relative" }}>
-                        {renderDiffItems()}
+                        {renderDiffItems(diffVirtualItems, diffVirtualizer.measureElement)}
                       </div>
                     </div>
                   </div>
-                  <div className="md:hidden p-3">
+                  <div className="p-3 lg:hidden">
                     <Tabs value={mobileTab} onValueChange={setMobileTab}>
-                      <TabsList className="w-full">
+                      <TabsList className="grid w-full grid-cols-2">
                         <TabsTrigger value="diff" className="flex-1">Diff</TabsTrigger>
                         <TabsTrigger value="changes" className="flex-1">Changes</TabsTrigger>
-                        <TabsTrigger value="details" className="flex-1">Details</TabsTrigger>
                       </TabsList>
                       <TabsContent value="diff">
-                        <div className="h-[60vh] overflow-auto rounded-md border border-border" aria-label="Diff stream mobile">
-                          <div style={{ height: `${diffVirtualizer.getTotalSize()}px`, position: "relative" }}>
-                            {renderDiffItems()}
+                        <div ref={mobileDiffParentRef} className="h-[60vh] overflow-auto rounded-md border border-border" aria-label="Diff stream mobile">
+                          <div style={{ height: `${mobileDiffVirtualizer.getTotalSize()}px`, position: "relative" }}>
+                            {renderDiffItems(mobileDiffVirtualItems, mobileDiffVirtualizer.measureElement)}
                           </div>
                         </div>
                       </TabsContent>
                       <TabsContent value="changes">
-                        <div className="h-[60vh] overflow-auto rounded-md border border-border" aria-label="Change list mobile">
-                          <div style={{ height: `${listVirtualizer.getTotalSize()}px`, position: "relative" }}>
-                            {renderChangeListItems()}
+                        <p className="mb-2 text-xs text-muted-foreground">
+                          Showing {total} change{total === 1 ? "" : "s"}
+                        </p>
+                        <div ref={mobileListParentRef} className="h-[60vh] overflow-auto rounded-md border border-border" aria-label="Change list mobile">
+                          <div style={{ height: `${mobileListVirtualizer.getTotalSize()}px`, position: "relative" }}>
+                            {renderChangeListItems(mobileListVirtualItems)}
                           </div>
                         </div>
                       </TabsContent>
-                      <TabsContent value="details">{detailPanel}</TabsContent>
                     </Tabs>
                   </div>
                 </CardContent>
               </Card>
 
-              <div className="hidden xl:block">{detailPanel}</div>
-              <div className="xl:hidden hidden md:block">{detailPanel}</div>
+              <div
+                id="change-details-panel"
+                className={detailsOpen ? "hidden min-h-0 flex-col xl:flex" : "hidden"}
+              >
+                {detailPanel}
+              </div>
             </div>
           )}
         </>
       ) : null}
+
+      <Sheet open={detailsSheetOpen} onOpenChange={setDetailsSheetOpen}>
+        <SheetContent side="right" className="flex w-full flex-col gap-0 p-0 sm:max-w-md">
+          <div className="flex min-h-0 flex-1 flex-col p-4 sm:p-6">
+            <SheetHeader className="mb-3 space-y-1 pr-8 text-left">
+              <SheetTitle className="text-base">Change details</SheetTitle>
+              <SheetDescription>Review, AI insight, and evidence for the selected change.</SheetDescription>
+            </SheetHeader>
+            <div className="min-h-0 flex-1">{detailBody}</div>
+          </div>
+        </SheetContent>
+      </Sheet>
 
       <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
         <DialogContent>

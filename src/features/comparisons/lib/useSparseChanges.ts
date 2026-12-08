@@ -50,10 +50,11 @@ export function useSparseChanges(args: {
         inFlightRef.current.delete(p);
         setPages(new Map(next));
         if (typeof res.meta.total === "number") setLoadedTotal(res.meta.total);
-      } catch (e) {
+      } catch {
         inFlightRef.current.delete(p);
-        // allow retry on next scroll/render (do not log error object; may contain sensitive details)
-        if (typeof console !== "undefined") console.error("sparse page fetch failed");
+        // Swallow the failure so a transient fetch error cannot surface as an
+        // uncaught console error (which triggers the Next.js error overlay).
+        // The page is left out of the cache, so the next scroll/render retries.
       }
     },
     [enabled, effectiveTotal, pageSize],

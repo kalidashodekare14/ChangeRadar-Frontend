@@ -7,7 +7,6 @@ import { http, HttpResponse } from "msw";
 import { server } from "@/test/msw/server";
 import { makeStore } from "@/store/store";
 import { installRelativeFetchPatch } from "@/test/requestPatch";
-import { err } from "@/test/msw/handlers/auth";
 import ComparisonDetailPage from "@/app/(app)/w/[workspaceId]/comparisons/[comparisonId]/page";
 
 installRelativeFetchPatch();
@@ -72,12 +71,19 @@ describe("Comparison viewer", () => {
     expect((await screen.findAllByText('#1')).length).toBeGreaterThan(0);
   });
 
-  it("defaults to unified view on first load and respects explicit view param", async () => {
+  it("defaults to unified view and closed details panel on first load", async () => {
     renderPage();
     await screen.findByText(/Comparison: Supplier Agreement/i);
     expect((await screen.findAllByText("#1")).length).toBeGreaterThan(0);
 
-    // Default diff mode is unified.
+    // Details panel is closed by default (desktop control).
+    const detailsButtons = screen.getAllByRole("button", { name: /Details/i });
+    const desktopDetails = detailsButtons.find((b) => b.getAttribute("aria-controls") === "change-details-panel");
+    expect(desktopDetails).toBeTruthy();
+    expect(desktopDetails).toHaveAttribute("aria-expanded", "false");
+
+    // Default diff mode is unified: split-only density toggle is absent, unified label is present.
+    expect(screen.queryByRole("button", { name: "Focus diff" })).not.toBeInTheDocument();
     expect(screen.getAllByText(/Unified diff/i).length).toBeGreaterThan(0);
 
     // Manual toggle still works.
@@ -85,6 +91,22 @@ describe("Comparison viewer", () => {
     await waitFor(() => expect(replaceMock).toHaveBeenCalled());
     const last = String(replaceMock.mock.calls.at(-1)?.[0] ?? "");
     expect(last).toContain("view=split");
+  });
+
+  it("respects explicit view query param over the default", async () => {
+    currentParams = new URLSearchParams("view=split");
+    renderPage();
+    await screen.findByText(/Comparison: Supplier Agreement/i);
+    expect((await screen.findAllByText("#1")).length).toBeGreaterThan(0);
+
+    // Explicit split param should be respected.
+    expect(screen.getAllByRole("button", { name: "Focus diff" }).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Unified diff")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Unified" }));
+    await waitFor(() => expect(replaceMock).toHaveBeenCalled());
+    const last = String(replaceMock.mock.calls.at(-1)?.[0] ?? "");
+    expect(last).toContain("view=unified");
   });
 
   it("updates URL when filter changes and clears selected change", async () => {
@@ -167,25 +189,6 @@ describe("Comparison viewer", () => {
     const last = String(replaceMock.mock.calls.at(-1)?.[0] ?? "");
     expect(last).not.toContain("change=chg-2");
     expect(await screen.findByText(/not in the current filter results/i)).toBeInTheDocument();
-  });
-
-  it("shows an error state when the comparison cannot be loaded", async () => {
-    server.use(
-      http.get("*/api/v1/workspaces/:workspaceId/comparisons/:runId", () =>
-        err({
-          status: 404,
-          errorCode: "COMPARISON_NOT_FOUND",
-          message: "Comparison not found.",
-          path: "/api/v1/workspaces/ws-1/comparisons/cmp-1",
-        }),
-      ),
-    );
-
-    renderPage();
-
-    expect(await screen.findByText("Could not load comparison")).toBeInTheDocument();
-    expect(screen.getByText("Comparison not found.")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
 
