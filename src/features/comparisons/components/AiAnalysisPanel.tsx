@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -14,14 +14,14 @@ import { useCreateAiAnalysisMutation, useGetAiAnalysesQuery } from "../api";
 import { isTerminalAiAnalysisStatus, type AiAnalysisDto } from "../types";
 
 function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "â€”";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleString();
 }
 
 function analysisLabel(a: AiAnalysisDto): string {
-  return `${formatDate(a.createdAt)} · ${a.status}`;
+  return `${formatDate(a.createdAt)} Â· ${a.status}`;
 }
 
 export function AiAnalysisPanel({
@@ -98,21 +98,21 @@ export function AiAnalysisPanel({
   return (
     <Card>
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
+        <div className="min-w-0 space-y-1">
           <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="h-4 w-4" aria-hidden="true" />
+            <Sparkles className="h-4 w-4 shrink-0" aria-hidden="true" />
             AI analysis
           </CardTitle>
           <CardDescription>
             AI analysis is assistive and not guaranteed fact. Verified evidence remains in the diff and evidence panels.
           </CardDescription>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           {sorted.length > 1 ? (
-            <label className="text-sm">
+            <label className="min-w-0 text-sm">
               <span className="sr-only">Analysis history</span>
               <select
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+                className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm text-foreground"
                 value={selected?.id ?? ""}
                 onChange={(e) => onSelectedAnalysisIdChange(e.target.value || null)}
                 aria-label="Analysis history"
@@ -126,7 +126,7 @@ export function AiAnalysisPanel({
             </label>
           ) : null}
           {canRunAi ? (
-            <Button size="sm" onClick={() => void handleRun()} disabled={createState.isLoading || latestIsActive || !workspaceAiEnabled}>
+            <Button size="sm" className="shrink-0" onClick={() => void handleRun()} disabled={createState.isLoading || latestIsActive || !workspaceAiEnabled}>
               {createState.isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" /> : null}
               {sorted.length > 0 ? "Run again" : "Run analysis"}
             </Button>
@@ -153,7 +153,7 @@ export function AiAnalysisPanel({
         ) : null}
 
         {isLoading ? (
-          <p className="text-sm text-muted-foreground">Loading AI analysis…</p>
+          <p className="text-sm text-muted-foreground">Loading AI analysisâ€¦</p>
         ) : isError ? (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">{getApiErrorMessage(error, "Could not load AI analyses.")}</p>
@@ -215,7 +215,7 @@ export function AiAnalysisPanel({
                 )}
 
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <p className="text-sm font-medium text-foreground">Change insights</p>
                     <p className="text-xs text-muted-foreground">Potential impact / AI analysis</p>
                   </div>
@@ -254,3 +254,4 @@ export function AiAnalysisPanel({
     </Card>
   );
 }
+

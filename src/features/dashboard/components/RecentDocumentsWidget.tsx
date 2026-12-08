@@ -30,12 +30,12 @@ export function RecentDocumentsWidget({ workspaceId }: { workspaceId: string }) 
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-start justify-between gap-4">
-        <div>
+      <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
           <CardTitle className="text-base">Recent documents</CardTitle>
           <CardDescription>Latest updated active documents.</CardDescription>
         </div>
-        <Button asChild variant="ghost" size="sm">
+        <Button asChild variant="ghost" size="sm" className="shrink-0 self-start">
           <Link href={`/w/${workspaceId}/documents`}>
             View all <ArrowRight className="ml-1 h-4 w-4" aria-hidden="true" />
           </Link>

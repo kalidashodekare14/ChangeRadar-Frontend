@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Provider } from "react-redux";
-import { ThemeProvider as NextThemesProvider } from "next-themes";
+import { ThemeProvider as NextThemesProvider, useTheme } from "next-themes";
 import { Toaster } from "sonner";
 import { usePathname, useRouter } from "next/navigation";
 import { makeStore } from "@/store/store";
@@ -31,6 +31,18 @@ function AuthFailureBridge() {
   return null;
 }
 
+function ThemedToaster() {
+  const { resolvedTheme } = useTheme();
+  return (
+    <Toaster
+      richColors
+      closeButton
+      position="top-right"
+      theme={resolvedTheme === "dark" ? "dark" : "light"}
+    />
+  );
+}
+
 export function Providers({ children }: { children: React.ReactNode }) {
   const [store] = React.useState(() => makeStore());
 
@@ -56,7 +68,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <NextThemesProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
         <AuthFailureBridge />
         {children}
-        <Toaster richColors closeButton position="top-right" />
+        <ThemedToaster />
       </NextThemesProvider>
     </Provider>
   );

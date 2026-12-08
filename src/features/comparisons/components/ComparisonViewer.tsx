@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -51,14 +51,14 @@ const SEVERITIES = ["HIGH", "MEDIUM", "LOW"] as const;
 const REVIEW_STATUSES = ["UNREVIEWED", "REVIEWED", "NEEDS_ATTENTION", "IGNORED"] as const;
 
 function formatDate(value: string | null | undefined): string {
-  if (!value) return "—";
+  if (!value) return "â€”";
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) return value;
   return d.toLocaleString();
 }
 
 function safeText(value: string | null | undefined): string {
-  return value && value.trim() ? value : "—";
+  return value && value.trim() ? value : "â€”";
 }
 
 function InlineDiffText({ change }: { change: ComparisonChangeDto }) {
@@ -66,7 +66,7 @@ function InlineDiffText({ change }: { change: ComparisonChangeDto }) {
   if (!ops || ops.length === 0) {
     // fallback to old/new plain text
     const text = change.newText ?? change.oldText ?? "";
-    return <span className="whitespace-pre-wrap break-words text-[13px] leading-6">{text || "—"}</span>;
+    return <span className="whitespace-pre-wrap break-words text-[13px] leading-6">{text || "â€”"}</span>;
   }
   return (
     <span className="whitespace-pre-wrap break-words text-[13px] leading-6">
@@ -114,7 +114,7 @@ function DiffSideText({
   if (visible.length === 0) {
     return (
       <span className="text-[13px] leading-6 text-muted-foreground italic">
-        {focus ? "No changed text on this side" : "—"}
+        {focus ? "No changed text on this side" : "â€”"}
       </span>
     );
   }
@@ -637,7 +637,7 @@ export function ComparisonViewer({
                       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Review</p>
                       <p className="min-h-4 text-xs text-muted-foreground">
                         {selectedItem.review?.reviewedAt
-                          ? <>{selectedItem.review.reviewedBy?.name ? `By ${selectedItem.review.reviewedBy.name}` : "Reviewed"} · {formatDate(selectedItem.review.reviewedAt)}</>
+                          ? <>{selectedItem.review.reviewedBy?.name ? `By ${selectedItem.review.reviewedBy.name}` : "Reviewed"} Â· {formatDate(selectedItem.review.reviewedAt)}</>
                           : "Not reviewed yet"}
                       </p>
                     </div>
@@ -739,7 +739,7 @@ export function ComparisonViewer({
                     <p className="text-xs font-medium text-muted-foreground">Verified evidence</p>
                     {selectedItem.evidence?.length ? selectedItem.evidence.map((ev) => (
                       <div key={ev.id} className="rounded-md border border-border bg-muted/30 p-2">
-                        <p className="text-xs text-muted-foreground">{ev.evidenceType}{ev.page ? ` · page ${ev.page}` : ""}</p>
+                        <p className="text-xs text-muted-foreground">{ev.evidenceType}{ev.page ? ` Â· page ${ev.page}` : ""}</p>
                         {ev.sectionPath?.length ? <p className="text-xs text-muted-foreground">{ev.sectionPath.join(" / ")}</p> : null}
                         {ev.excerpt ? <p className="mt-1 whitespace-pre-wrap break-words text-sm text-foreground">{ev.excerpt}</p> : null}
                       </div>
@@ -1043,13 +1043,20 @@ export function ComparisonViewer({
 
       <PageHeader
         title={`Comparison: ${comparison.document.title}`}
-        description={`Source v${comparison!.sourceVersion.versionNumber} → Target v${comparison!.targetVersion.versionNumber}`}
+        description={`Source v${comparison.sourceVersion.versionNumber} â†’ Target v${comparison.targetVersion.versionNumber}`}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={comparison.status} />
-            <Button variant="outline" size="sm" onClick={() => setShortcutsOpen(true)}>
-              <Keyboard className="mr-2 h-4 w-4" aria-hidden="true" />
-              Shortcuts
+            <Button
+              variant="outline"
+              size="sm"
+              className="shrink-0"
+              onClick={() => setShortcutsOpen(true)}
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts"
+            >
+              <Keyboard className="h-4 w-4 sm:mr-2" aria-hidden="true" />
+              <span className="hidden sm:inline">Shortcuts</span>
             </Button>
           </div>
         }
@@ -1106,30 +1113,30 @@ export function ComparisonViewer({
           <Card>
             <CardContent className="py-4">
               <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
-                <div className="flex flex-wrap gap-2">
-                  <label className="text-sm">
+                <div className="flex min-w-0 flex-wrap gap-2">
+                  <label className="min-w-0 text-sm">
                     <span className="mb-1 block text-muted-foreground">Category</span>
-                    <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={category} onChange={(e) => onFilterChange("category", e.target.value)}>
+                    <select className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={category} onChange={(e) => onFilterChange("category", e.target.value)}>
                       <option value="">All categories</option>
                       {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </label>
-                  <label className="text-sm">
+                  <label className="min-w-0 text-sm">
                     <span className="mb-1 block text-muted-foreground">Severity</span>
-                    <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={severity} onChange={(e) => onFilterChange("severity", e.target.value)}>
+                    <select className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={severity} onChange={(e) => onFilterChange("severity", e.target.value)}>
                       <option value="">All severities</option>
                       {SEVERITIES.map((s) => <option key={s} value={s}>{s}</option>)}
                     </select>
                   </label>
-                  <label className="text-sm">
+                  <label className="min-w-0 text-sm">
                     <span className="mb-1 block text-muted-foreground">Review status</span>
-                    <select className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={reviewStatus} onChange={(e) => onFilterChange("reviewStatus", e.target.value)}>
+                    <select className="h-9 max-w-full rounded-md border border-input bg-background px-2 text-sm text-foreground" value={reviewStatus} onChange={(e) => onFilterChange("reviewStatus", e.target.value)}>
                       <option value="">All review states</option>
                       {REVIEW_STATUSES.map((s) => <option key={s} value={s}>{s.replaceAll("_", " ")}</option>)}
                     </select>
                   </label>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Button variant={view === "split" ? "default" : "outline"} size="sm" onClick={() => onFilterChange("view", "split")}>Side by side</Button>
                   <Button variant={view === "unified" ? "default" : "outline"} size="sm" onClick={() => onFilterChange("view", "unified")}>Unified</Button>
                 </div>
@@ -1250,16 +1257,17 @@ export function ComparisonViewer({
             <DialogDescription>Use these shortcuts while viewing a comparison.</DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-sm">
-            <p><kbd className="rounded border border-border px-1">j</kbd> — Next change</p>
-            <p><kbd className="rounded border border-border px-1">k</kbd> — Previous change</p>
-            <p><kbd className="rounded border border-border px-1">r</kbd> — Mark selected change Reviewed</p>
-            <p><kbd className="rounded border border-border px-1">a</kbd> — Mark selected change Needs attention</p>
-            <p><kbd className="rounded border border-border px-1">i</kbd> — Mark selected change Ignored</p>
-            <p><kbd className="rounded border border-border px-1">?</kbd> — Open shortcuts help</p>
-            <p><kbd className="rounded border border-border px-1">Esc</kbd> — Close dialogs</p>
+            <p><kbd className="rounded border border-border px-1">j</kbd> â€” Next change</p>
+            <p><kbd className="rounded border border-border px-1">k</kbd> â€” Previous change</p>
+            <p><kbd className="rounded border border-border px-1">r</kbd> â€” Mark selected change Reviewed</p>
+            <p><kbd className="rounded border border-border px-1">a</kbd> â€” Mark selected change Needs attention</p>
+            <p><kbd className="rounded border border-border px-1">i</kbd> â€” Mark selected change Ignored</p>
+            <p><kbd className="rounded border border-border px-1">?</kbd> â€” Open shortcuts help</p>
+            <p><kbd className="rounded border border-border px-1">Esc</kbd> â€” Close dialogs</p>
           </div>
         </DialogContent>
       </Dialog>
     </div>
   );
 }
+

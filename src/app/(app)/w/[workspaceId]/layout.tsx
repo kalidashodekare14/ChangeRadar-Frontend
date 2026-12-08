@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
-import { Building2, Settings, Users, LayoutDashboard, ArrowLeft, FileText, GitCompareArrows, Mail } from "lucide-react";
+import { Settings, Users, LayoutDashboard, ArrowLeft, FileText, GitCompareArrows, Mail, Menu } from "lucide-react";
 import { useGetWorkspaceQuery } from "@/features/workspaces/api";
 import { WorkspaceSwitcher } from "@/features/workspaces/components/WorkspaceSwitcher";
 import { useGetMeQuery } from "@/features/auth/api";
@@ -12,6 +12,8 @@ import { useAppDispatch, useAppSelector } from "@/store/hooks";
 import { setLastWorkspaceId } from "@/store/uiSlice";
 import { LoadingSkeleton } from "@/shared/LoadingSkeleton";
 import { ErrorState } from "@/shared/ErrorState";
+import { ThemeToggle } from "@/shared/ThemeToggle";
+import { BrandMark } from "@/shared/BrandMark";
 import { Button } from "@/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/ui/sheet";
 import { isApiError } from "@/lib/api/errors";
@@ -81,10 +83,12 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background text-foreground">
-        <div className="border-b border-border bg-card px-4 py-3">
+        <div className="sticky top-0 z-40 border-b border-border bg-card/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-card/90">
           <div className="flex items-center gap-3">
             <LoadingSkeleton className="h-9 w-48" />
-            <LoadingSkeleton className="h-9 w-28" />
+            <div className="ml-auto">
+              <ThemeToggle />
+            </div>
           </div>
         </div>
         <div className="flex">
@@ -137,8 +141,12 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
       <div className="flex min-h-screen">
         <aside className="hidden w-64 border-r border-border bg-card md:block">
           <div className="flex h-14 items-center border-b border-border px-4">
-            <Link href="/workspaces" className="flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Building2 className="h-4 w-4" aria-hidden="true" />
+            <Link
+              href="/workspaces"
+              className="flex items-center gap-2.5 rounded-sm text-sm font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              aria-label="ChangeRadar home"
+            >
+              <BrandMark size={32} decorative className="shrink-0" />
               <span className="truncate">ChangeRadar</span>
             </Link>
           </div>
@@ -151,14 +159,21 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="border-b border-border bg-card">
-            <div className="flex h-14 items-center justify-between gap-3 px-4">
-              <div className="flex items-center gap-3">
-                <div className="md:hidden">
+          <header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/90">
+            <div className="flex h-14 items-center justify-between gap-2 px-4 sm:gap-3">
+              <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <div className="shrink-0 md:hidden">
                   <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
                     <SheetTrigger asChild>
-                      <Button variant="outline" size="sm" aria-label="Open workspace navigation">
-                        Menu
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        className="shrink-0"
+                        aria-label="Open workspace navigation"
+                        title="Open workspace navigation"
+                      >
+                        <Menu className="h-4 w-4 sm:mr-2" aria-hidden="true" />
+                        <span className="hidden sm:inline">Menu</span>
                       </Button>
                     </SheetTrigger>
                     <SheetContent side="left" className="w-72">
@@ -180,9 +195,12 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
                     </SheetContent>
                   </Sheet>
                 </div>
-                <WorkspaceSwitcher currentWorkspaceId={workspaceId} currentWorkspaceName={workspace.name} />
+                <div className="min-w-0">
+                  <WorkspaceSwitcher currentWorkspaceId={workspaceId} currentWorkspaceName={workspace.name} />
+                </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex shrink-0 items-center gap-2">
+                <ThemeToggle />
                 {me ? (
                   <AccountMenu user={me} />
                 ) : (
