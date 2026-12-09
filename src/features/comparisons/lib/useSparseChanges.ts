@@ -20,6 +20,8 @@ export function useSparseChanges(args: {
   const { total, pageSize, cacheKey, fetchPage, enabled = true } = args;
   const [pages, setPages] = React.useState<Map<number, ComparisonChangeDto[]>>(new Map());
   const [loadedTotal, setLoadedTotal] = React.useState<number>(total);
+  const [loadError, setLoadError] = React.useState<unknown>(null);
+  const [retryNonce, setRetryNonce] = React.useState(0);
   const inFlightRef = React.useRef<Set<number>>(new Set());
   const pagesRef = React.useRef<Map<number, ComparisonChangeDto[]>>(new Map());
   const fetchRef = React.useRef(fetchPage);
@@ -31,6 +33,7 @@ export function useSparseChanges(args: {
     inFlightRef.current = new Set();
     setPages(new Map());
     setLoadedTotal(total);
+    setLoadError(null);
   }, [cacheKey, total]);
 
   const effectiveTotal = Math.max(total || 0, loadedTotal || 0);
@@ -50,11 +53,11 @@ export function useSparseChanges(args: {
         inFlightRef.current.delete(p);
         setPages(new Map(next));
         if (typeof res.meta.total === "number") setLoadedTotal(res.meta.total);
-      } catch {
+        setLoadError(null);
+      } catch (err) {
         inFlightRef.current.delete(p);
-        // Swallow the failure so a transient fetch error cannot surface as an
-        // uncaught console error (which triggers the Next.js error overlay).
-        // The page is left out of the cache, so the next scroll/render retries.
+        // Do not throw (avoids Next overlay in dev), but expose a safe error state so UI can show retry.
+        setLoadError(err);
       }
     },
     [enabled, effectiveTotal, pageSize],
@@ -121,6 +124,12 @@ export function useSparseChanges(args: {
   const isPageLoaded = React.useCallback((page: number) => pages.has(page), [pages]);
   const isPageLoading = React.useCallback((page: number) => inFlightRef.current.has(page), []);
 
+  const retryFailedPages = React.useCallback(() => {
+    setLoadError(null);
+    // Retry by clearing in-flight markers; visible virtualized rows will request pages again.
+    inFlightRef.current = new Set();
+  }, []);
+
   return {
     getItem,
     ensureIndex,
@@ -128,6 +137,9 @@ export function useSparseChanges(args: {
     ensurePage,
     patchItemById,
     reset,
+    retryFailedPages,
+    loadError,
+    retryNonce,
     isPageLoaded,
     isPageLoading,
     total: effectiveTotal,

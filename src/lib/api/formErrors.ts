@@ -33,7 +33,8 @@ export function applyApiFieldErrors<TFieldValues extends FieldValues>(
 
 export function getApiErrorMessage(error: unknown, fallback = "Something went wrong. Please try again."): string {
   if (isApiError(error)) return error.message || fallback;
-  if (error instanceof Error) return error.message || fallback;
+  // Do not leak raw Error messages to end users.
+  if (error instanceof Error) return fallback;
   return fallback;
 }
 

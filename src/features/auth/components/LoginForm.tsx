@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { FormField, FormRootError } from "@/shared/FormField";
+import { PasswordInput } from "@/shared/PasswordInput";
 import { applyApiFieldErrors, getApiErrorMessage } from "@/lib/api/formErrors";
 import { resolvePostAuthRedirect } from "@/lib/auth/routeProtection";
 import { loadLastWorkspaceId } from "@/store/uiPersistence";
@@ -73,9 +74,8 @@ export function LoginForm() {
         </FormField>
 
         <FormField label="Password" htmlFor="login-password" error={errors.password?.message} required>
-          <Input
+          <PasswordInput
             id="login-password"
-            type="password"
             autoComplete="current-password"
             {...register("password")}
             aria-invalid={!!errors.password}

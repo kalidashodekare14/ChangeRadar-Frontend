@@ -21,7 +21,7 @@ import { VersionContentViewer } from "@/features/documents/components/VersionCon
 import { formatBytes } from "@/features/documents/types";
 import { usePolling } from "@/hooks/usePolling";
 import { getApiErrorMessage } from "@/lib/api/formErrors";
-import { isApiError } from "@/lib/api/errors";
+import { isApiError, getProcessingErrorMessage } from "@/lib/api/errors";
 
 function formatDate(value: string): string {
   const d = new Date(value);
@@ -135,7 +135,7 @@ export default function VersionPreviewPage() {
       <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm text-muted-foreground">Processing status:</span>
         <VersionStatusBadge status={version.processingStatus} />
-        {version.errorCode ? <span className="text-sm text-destructive">Error: {version.errorCode}</span> : null}
+        {version.errorCode ? <span className="text-sm text-destructive">{getProcessingErrorMessage(version.errorCode, "This version could not be processed.")}</span> : null}
       </div>
 
       {targetMissing ? (
@@ -161,7 +161,7 @@ export default function VersionPreviewPage() {
           ) : version.processingStatus === "FAILED" ? (
             <ErrorState
               title="Version processing failed"
-              description={version.errorCode ? `The version could not be processed (${version.errorCode}).` : "The version could not be processed."}
+              description={getProcessingErrorMessage(version.errorCode, "The version could not be processed. Please try uploading the file again.")}
             />
           ) : contentLoading ? (
             <div className="space-y-2">

@@ -146,7 +146,7 @@ export default function ComparisonsPage() {
               </TableBody>
             </Table>
             <div className="mt-4 flex items-center justify-between gap-3">
-              <p className="text-sm text-muted-foreground">Page {data.meta.page} of {data.meta.totalPages} Â· {data.meta.total} total</p>
+              <p className="text-sm text-muted-foreground">Page {data.meta.page} of {data.meta.totalPages} - {data.meta.total} total</p>
               <div className="flex gap-2">
                 <Button variant="outline" size="sm" disabled={!data.meta.hasPrev} onClick={() => setParam("page", String(page - 1))}>Previous</Button>
                 <Button variant="outline" size="sm" disabled={!data.meta.hasNext} onClick={() => setParam("page", String(page + 1))}>Next</Button>

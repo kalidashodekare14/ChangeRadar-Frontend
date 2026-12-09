@@ -175,7 +175,7 @@ describe("Comparison review + AI", () => {
 
     renderPage();
     expect((await screen.findAllByText(/AI analysis failed/i)).length).toBeGreaterThan(0);
-    expect((await screen.findAllByText(/AI_PROVIDER_ERROR/i)).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/couldn't be completed right now/i)).length).toBeGreaterThan(0);
   });
 
   it("updates review via button, updates progress, and rolls back on error", async () => {

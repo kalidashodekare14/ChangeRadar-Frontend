@@ -9,7 +9,8 @@ const STEPS = [
     id: "upload",
     number: "01",
     title: "Upload & Version",
-    description: "Add PDF, DOCX, TXT, or Markdown files to a workspace and keep every version organized with clear processing status.",
+    description:
+      "Add PDF, DOCX, TXT, or Markdown files to a workspace and keep every version organized with clear processing status.",
     icon: Upload,
     points: ["Presigned upload flow", "Version history per document", "Processing status you can trust"],
     preview: {
@@ -19,15 +20,21 @@ const STEPS = [
         { name: "MSA-v3.docx", meta: "Version 3 · Processed", tone: "active" as const },
         { name: "Policy-update.pdf", meta: "Version 1 · Processing", tone: "processing" as const },
       ],
+      footer: "3 versions tracked · processing status visible",
     },
   },
   {
     id: "compare",
     number: "02",
     title: "Compare & Inspect Evidence",
-    description: "Run a deterministic comparison and inspect exactly what changed with side-by-side or unified diffs tied to source evidence.",
+    description:
+      "Run a deterministic comparison and inspect exactly what changed with side-by-side or unified diffs tied to source evidence.",
     icon: GitCompareArrows,
-    points: ["Side-by-side and unified views", "ADDED / REMOVED / MODIFIED / STRUCTURAL", "Evidence anchored to source blocks"],
+    points: [
+      "Side-by-side and unified views",
+      "ADDED / REMOVED / MODIFIED / STRUCTURAL",
+      "Evidence anchored to source blocks",
+    ],
     preview: {
       label: "Comparison result",
       rows: [
@@ -35,15 +42,21 @@ const STEPS = [
         { name: "Liability cap added", meta: "Added · Medium · Block 18", tone: "active" as const },
         { name: "Auto-renewal removed", meta: "Removed · Low · Block 24", tone: "muted" as const },
       ],
+      footer: "3 changes · evidence anchored to source blocks",
     },
   },
   {
     id: "review",
     number: "03",
     title: "Review & Decide with AI Context",
-    description: "Use assistive AI summaries and per-change insights to prioritize review, then record a human decision with notes and status.",
+    description:
+      "Use assistive AI summaries and per-change insights to prioritize review, then record a human decision with notes and status.",
     icon: FileSearch,
-    points: ["AI impact with severity & confidence", "Reviewed / Needs attention / Ignored", "Review notes and progress tracking"],
+    points: [
+      "AI impact with severity & confidence",
+      "Reviewed / Needs attention / Ignored",
+      "Review notes and progress tracking",
+    ],
     preview: {
       label: "Review outcome",
       rows: [
@@ -51,16 +64,17 @@ const STEPS = [
         { name: "Reviewed", meta: "Liability cap · approved by owner", tone: "success" as const },
         { name: "AI summary ready", meta: "3 insights · 0.92 confidence", tone: "active" as const },
       ],
+      footer: "2 reviewed · 1 needs attention · decision recorded",
     },
   },
 ] as const;
 
 const toneStyles = {
-  muted: "border-border bg-background/60 text-muted-foreground",
-  active: "border-primary/25 bg-accent/60 text-foreground",
-  processing: "border-status-processing-fg/20 bg-status-processing-bg/40 text-foreground",
-  warning: "border-diff-modified-border/20 bg-diff-modified-bg/40 text-foreground",
-  success: "border-status-completed-fg/20 bg-status-completed-bg/40 text-foreground",
+  muted: "border-border bg-background text-muted-foreground",
+  active: "border-primary bg-accent text-foreground",
+  processing: "border-border bg-status-processing-bg text-foreground",
+  warning: "border-border bg-diff-modified-bg text-foreground",
+  success: "border-border bg-status-completed-bg text-foreground",
 } as const;
 
 export function WorkflowSection() {
@@ -69,8 +83,12 @@ export function WorkflowSection() {
   const ActiveIcon = active.icon;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
-      <div className="space-y-3">
+    <div className="grid gap-6 lg:grid-cols-[0.92fr_1.08fr] lg:items-start">
+      <div className="relative space-y-3">
+        <div
+          aria-hidden="true"
+          className="absolute bottom-10 left-[2.35rem] top-10 hidden w-px bg-gradient-to-b from-primary/40 via-border to-transparent sm:block"
+        />
         {STEPS.map((step) => {
           const Icon = step.icon;
           const isActive = step.id === activeId;
@@ -82,28 +100,44 @@ export function WorkflowSection() {
               aria-pressed={isActive}
               aria-controls="workflow-preview"
               className={cn(
-                "group flex w-full items-start gap-4 rounded-2xl border p-4 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:p-5",
+                "group relative z-10 flex w-full items-start gap-4 rounded-2xl border p-4 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 sm:p-5",
                 isActive
                   ? "border-primary/30 bg-card shadow-sm"
-                  : "border-border/80 bg-card/40 hover:border-border hover:bg-card/80",
+                  : "border-border/80 bg-transparent hover:border-border hover:bg-card",
               )}
             >
+              {isActive ? (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-y-4 left-0 w-0.5 rounded-full bg-primary"
+                />
+              ) : null}
               <div
                 className={cn(
                   "inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition-colors",
                   isActive
                     ? "border-primary/20 bg-accent text-primary"
-                    : "border-border bg-muted/50 text-muted-foreground group-hover:text-foreground",
+                    : "border-border bg-muted text-muted-foreground group-hover:text-foreground",
                 )}
               >
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-3">
-                  <span className={cn("text-xs font-semibold tracking-[0.16em]", isActive ? "text-primary" : "text-muted-foreground")}>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span
+                    className={cn(
+                      "font-mono text-[11px] font-semibold tracking-[0.16em]",
+                      isActive ? "text-primary" : "text-muted-foreground",
+                    )}
+                  >
                     {step.number}
                   </span>
                   <h3 className="text-base font-semibold tracking-tight text-foreground">{step.title}</h3>
+                  {isActive ? (
+                    <span className="ml-auto hidden rounded-full bg-accent px-2 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-primary sm:inline">
+                      Viewing
+                    </span>
+                  ) : null}
                 </div>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">{step.description}</p>
               </div>
@@ -121,17 +155,39 @@ export function WorkflowSection() {
 
       <div
         id="workflow-preview"
-        className="relative overflow-hidden rounded-2xl border border-border/80 bg-card p-5 shadow-sm sm:p-6"
+        className="relative overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm"
         aria-live="polite"
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_at_top,_rgba(29,78,216,0.10),_transparent_70%)] dark:bg-[radial-gradient(ellipse_at_top,_rgba(96,165,250,0.12),_transparent_70%)]" />
-        <div className="relative">
-          <div className="flex items-center justify-between gap-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 landing-grid landing-grid-fade-top opacity-50"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-[radial-gradient(ellipse_at_top,_rgba(29,78,216,0.10),_transparent_70%)] dark:bg-[radial-gradient(ellipse_at_top,_rgba(96,165,250,0.12),_transparent_70%)]"
+        />
+
+        <div key={active.id} className="landing-panel-in relative p-5 sm:p-6">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            {STEPS.map((step) => (
+              <span
+                key={step.id}
+                className={cn(
+                  "h-1 flex-1 rounded-full transition-colors duration-300",
+                  step.id === activeId ? "bg-primary" : "bg-border",
+                )}
+              />
+            ))}
+          </div>
+
+          <div className="mt-5 flex items-start justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">{active.number} · {active.preview.label}</p>
+              <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                {active.number} · {active.preview.label}
+              </p>
               <p className="mt-2 text-lg font-semibold tracking-tight text-foreground">{active.title}</p>
             </div>
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-primary/20 bg-accent text-primary">
+            <div className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-accent text-primary">
               <ActiveIcon className="h-5 w-5" aria-hidden="true" />
             </div>
           </div>
@@ -140,23 +196,34 @@ export function WorkflowSection() {
             {active.preview.rows.map((row) => (
               <div
                 key={row.name}
-                className={cn("flex items-center justify-between gap-4 rounded-xl border px-4 py-3", toneStyles[row.tone])}
+                className={cn(
+                  "group flex items-center justify-between gap-4 rounded-xl border px-4 py-3 transition-transform duration-200 hover:translate-x-0.5",
+                  toneStyles[row.tone],
+                )}
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{row.name}</p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{row.meta}</p>
+                  <p className="mt-0.5 font-mono text-[10px] text-muted-foreground">{row.meta}</p>
                 </div>
-                <span className="hidden h-2 w-2 shrink-0 rounded-full bg-current opacity-50 sm:block" aria-hidden="true" />
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full bg-current opacity-50 transition-opacity group-hover:opacity-90"
+                  aria-hidden="true"
+                />
               </div>
             ))}
           </div>
 
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+          <div className="mt-6 grid gap-2 sm:grid-cols-3">
             {active.points.map((point) => (
-              <div key={point} className="rounded-xl border border-border/80 bg-muted/25 px-3 py-3">
-                <p className="text-xs leading-5 text-muted-foreground">{point}</p>
+              <div key={point} className="rounded-xl border border-border/80 bg-muted px-3 py-3">
+                <p className="text-[11px] leading-5 text-muted-foreground">{point}</p>
               </div>
             ))}
+          </div>
+
+          <div className="mt-5 flex items-center gap-2 border-t border-border/70 pt-3 font-mono text-[10px] text-muted-foreground">
+            <span className="h-1.5 w-1.5 rounded-full bg-status-completed-fg" aria-hidden="true" />
+            {active.preview.footer}
           </div>
         </div>
       </div>

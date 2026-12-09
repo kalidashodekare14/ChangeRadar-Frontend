@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
 import { FormField, FormRootError } from "@/shared/FormField";
+import { PasswordInput } from "@/shared/PasswordInput";
 import { applyApiFieldErrors, getApiErrorMessage } from "@/lib/api/formErrors";
 import { resolvePostAuthRedirect } from "@/lib/auth/routeProtection";
 import { loadLastWorkspaceId } from "@/store/uiPersistence";
@@ -89,9 +90,8 @@ export function RegisterForm() {
           hint="At least 8 characters."
           required
         >
-          <Input
+          <PasswordInput
             id="register-password"
-            type="password"
             autoComplete="new-password"
             {...register("password")}
             aria-invalid={!!errors.password}

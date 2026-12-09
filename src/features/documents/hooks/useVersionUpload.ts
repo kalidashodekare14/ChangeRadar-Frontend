@@ -3,7 +3,7 @@
 import * as React from "react";
 import { usePolling } from "@/hooks/usePolling";
 import { getApiErrorMessage, isApiErrorCode } from "@/lib/api/formErrors";
-import { isApiError } from "@/lib/api/errors";
+import { isApiError, getProcessingErrorMessage } from "@/lib/api/errors";
 import { baseApi } from "@/lib/api/baseApi";
 import { API_TAGS } from "@/lib/api/tags";
 import { useAppDispatch } from "@/store/hooks";
@@ -174,7 +174,7 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
             ...prev,
             phase: "failed",
             version: v,
-            error: v.errorCode ? `Processing failed (${v.errorCode}).` : "Version processing failed.",
+            error: getProcessingErrorMessage(v.errorCode, "This version could not be processed. Please try again."),
           };
         }
         return { ...prev, phase: "processing", version: v };
@@ -284,7 +284,7 @@ export function useVersionUpload(workspaceId: string, documentId: string) {
             phase: "failed",
             progress: 100,
             fileName: file.name,
-            error: version.errorCode ? `Processing failed (${version.errorCode}).` : "Version processing failed.",
+            error: getProcessingErrorMessage(version.errorCode, "This version could not be processed. Please try again."),
             version,
           });
           invalidateVersionState(version.id);

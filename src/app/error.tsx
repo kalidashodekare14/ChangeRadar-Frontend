@@ -13,8 +13,8 @@ export default function GlobalError({
     <div className="flex min-h-screen items-center justify-center p-4">
       <div className="w-full max-w-lg">
         <ErrorState
-          title="Unexpected error"
-          description={error.message || "An unexpected error occurred."}
+          title="Something went wrong"
+          description="An unexpected error occurred. Please try again."
           onRetry={reset}
         />
       </div>
