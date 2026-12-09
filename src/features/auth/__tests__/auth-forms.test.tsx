@@ -72,7 +72,7 @@ describe("LoginForm", () => {
 
     renderWithStore(<LoginForm />);
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "test@example.com" } });
-    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: "wrongpass" } });
+    fireEvent.change(screen.getByLabelText(/^password/i), { target: { value: "wrongpass" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password.");
@@ -97,7 +97,7 @@ describe("LoginForm", () => {
 
     renderWithStore(<LoginForm />);
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "test@example.com" } });
-    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: "password123" } });
+    fireEvent.change(screen.getByLabelText(/^password/i), { target: { value: "password123" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => {
@@ -116,12 +116,25 @@ describe("LoginForm", () => {
 
     renderWithStore(<LoginForm />);
     fireEvent.change(screen.getByLabelText(/email/i), { target: { value: "test@example.com" } });
-    fireEvent.change(screen.getByLabelText(/password/i), { target: { value: "password123" } });
+    fireEvent.change(screen.getByLabelText(/^password/i), { target: { value: "password123" } });
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => {
       expect(replaceMock).toHaveBeenCalledWith("/workspaces");
     });
+  });
+
+  it("toggles password visibility with the show/hide button", () => {
+    renderWithStore(<LoginForm />);
+
+    const password = screen.getByLabelText(/^password/i);
+    expect(password).toHaveAttribute("type", "password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Show password" }));
+    expect(password).toHaveAttribute("type", "text");
+
+    fireEvent.click(screen.getByRole("button", { name: "Hide password" }));
+    expect(password).toHaveAttribute("type", "password");
   });
 });
 
