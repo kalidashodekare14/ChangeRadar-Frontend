@@ -20,6 +20,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/ui/tabs";
 import { cn } from "@/lib/utils";
 import { getApiErrorMessage } from "@/lib/api/formErrors";
+import { getProcessingErrorMessage } from "@/lib/api/errors";
 import { usePolling } from "@/hooks/usePolling";
 import { useWorkspaceRole } from "@/features/workspaces/hooks/useWorkspaceRole";
 import { WORKSPACE_PERMISSIONS } from "@/features/workspaces/types";
@@ -297,6 +298,7 @@ export function ComparisonViewer({
     fetchPage,
     enabled: comparison?.status === "COMPLETED" && total > 0,
   });
+  const [selectionLoadError, setSelectionLoadError] = React.useState<string | null>(null);
   const getSparseItem = sparse.getItem;
   const ensureSparseIndex = sparse.ensureIndex;
 
@@ -373,7 +375,7 @@ export function ComparisonViewer({
         ensureSparseIndex(i);
       }
     }
-  }, [diffVisibleKey, mobileDiffVisibleKey, ensureSparseIndex]);
+  }, [diffVisibleKey, mobileDiffVisibleKey, ensureSparseIndex, sparse.retryNonce]);
 
   const updateParams = React.useCallback(
     (updates: Record<string, string | null>, mode: "push" | "replace" = "replace") => {
@@ -610,10 +612,31 @@ export function ComparisonViewer({
   const detailBody = selectedIndex === null ? (
           <p className="text-sm text-muted-foreground">Select a change to see details. Use <kbd className="rounded border border-border px-1">j</kbd>/<kbd className="rounded border border-border px-1">k</kbd> to navigate.</p>
         ) : !selectedItem ? (
-          <div className="space-y-2 animate-pulse">
-            <div className="h-4 w-32 rounded bg-muted" />
-            <div className="h-16 w-full rounded bg-muted" />
-          </div>
+          selectionLoadError ? (
+            <div className="space-y-2">
+              <p className="text-sm text-muted-foreground">{selectionLoadError}</p>
+              <Button size="sm" variant="outline" onClick={() => {
+                if (!selectedChangeId) return;
+                setSelectionLoadError(null);
+                void triggerGetChange({ workspaceId, runId: comparisonId, changeId: selectedChangeId, category: category || undefined, severity: severity || undefined, reviewStatus: reviewStatus || undefined }, false)
+                  .unwrap()
+                  .then((detail) => {
+                    if (detail.indexInFilter !== null && detail.indexInFilter >= 0) {
+                      setSelectedIndex(detail.indexInFilter);
+                      sparse.ensureIndex(detail.indexInFilter);
+                    } else {
+                      setSelectionLoadError("The selected change is not in the current filter results.");
+                    }
+                  })
+                  .catch((err) => setSelectionLoadError(getApiErrorMessage(err, "Could not load the selected change. Please try again.")));
+              }}>Retry</Button>
+            </div>
+          ) : (
+            <div className="space-y-2 animate-pulse">
+              <div className="h-4 w-32 rounded bg-muted" />
+              <div className="h-16 w-full rounded bg-muted" />
+            </div>
+          )
         ) : (
           <div className="flex h-full min-h-0 flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -927,7 +950,10 @@ export function ComparisonViewer({
           key={virtualRow.key}
           type="button"
           data-index={index}
-          onClick={() => item && onSelectIndex(index, "push")}
+          onClick={() => {
+            if (item) { onSelectIndex(index, "push"); return; }
+            if (sparse.loadError) { sparse.retryFailedPages(); sparse.ensureIndex(index); }
+          }}
           className={cn(
             "absolute left-0 top-0 w-full border-b border-border px-3 py-2 text-left hover:bg-accent/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             selected && "bg-accent",
@@ -942,6 +968,11 @@ export function ComparisonViewer({
                 {item.severity ? <SeverityBadge severity={item.severity} /> : null}
               </div>
               <ChangeRowSummary change={item} />
+            </div>
+          ) : sparse.loadError ? (
+            <div className="space-y-1">
+              <p className="text-xs text-muted-foreground">Could not load this change.</p>
+              <span className="text-xs underline">Retry</span>
             </div>
           ) : (
             <div className="space-y-2 animate-pulse">
@@ -968,7 +999,10 @@ export function ComparisonViewer({
           ref={measureElement}
           className={cn("absolute left-0 top-0 w-full border-b border-border p-3", selected && "bg-accent/30")}
           style={{ transform: `translateY(${virtualRow.start}px)` }}
-          onClick={() => item && onSelectIndex(index, "push")}
+          onClick={() => {
+            if (item) { onSelectIndex(index, "push"); return; }
+            if (sparse.loadError) { sparse.retryFailedPages(); sparse.ensureIndex(index); }
+          }}
           onKeyDown={(e) => {
             if (item && (e.key === "Enter" || e.key === " ")) {
               e.preventDefault();
@@ -1082,7 +1116,7 @@ export function ComparisonViewer({
       {isFailed ? (
         <ErrorState
           title={`Comparison ${comparison.status.toLowerCase()}`}
-          description={comparison.errorCode ? `Error: ${comparison.errorCode}` : "The comparison did not complete successfully."}
+          description={getProcessingErrorMessage(comparison.errorCode, "The comparison could not be completed. Please try again.")}
         />
       ) : null}
 
@@ -1142,11 +1176,19 @@ export function ComparisonViewer({
                 </div>
               </div>
               {selectionNotice ? <p className="mt-3 text-sm text-muted-foreground" role="status">{selectionNotice}</p> : null}
+              {sparse.loadError && total > 0 ? (
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 px-3 py-2 text-sm">
+                  <p className="text-muted-foreground">{getApiErrorMessage(sparse.loadError, "Some changes could not be loaded.")}</p>
+                  <Button size="sm" variant="outline" onClick={() => { sparse.retryFailedPages(); sparse.ensureIndex(selectedIndex ?? 0); }}>Retry</Button>
+                </div>
+              ) : null}
             </CardContent>
           </Card>
 
           {metaError ? (
-            <ErrorState title="Could not load changes" description={metaError} onRetry={() => void fetchPage(1).then((r) => setMetaTotal(r.meta.total)).catch((e) => setMetaError(getApiErrorMessage(e)))} />
+            <ErrorState title="Could not load changes" description={metaError} onRetry={() => void fetchPage(1).then((r) => { setMetaTotal(r.meta.total); setMetaError(null); }).catch((e) => setMetaError(getApiErrorMessage(e, "Could not load changes. Please try again.")))} />
+          ) : sparse.loadError && total === 0 ? (
+            <ErrorState title="Could not load changes" description={getApiErrorMessage(sparse.loadError, "Could not load changes. Please try again.")} onRetry={() => { sparse.retryFailedPages(); void fetchPage(1).then((r) => { setMetaTotal(r.meta.total); setMetaError(null); }).catch((e) => setMetaError(getApiErrorMessage(e, "Could not load changes. Please try again."))); }} />
           ) : metaLoading && total === 0 ? (
             <LoadingSkeleton className="h-64 w-full" />
           ) : total === 0 ? (

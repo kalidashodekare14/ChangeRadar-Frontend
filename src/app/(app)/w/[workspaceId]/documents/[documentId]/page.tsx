@@ -31,7 +31,7 @@ import { formatBytes } from "@/features/documents/types";
 import { useGetComparisonsQuery } from "@/features/comparisons/api";
 import { usePolling } from "@/hooks/usePolling";
 import { getApiErrorMessage } from "@/lib/api/formErrors";
-import { isApiError } from "@/lib/api/errors";
+import { isApiError, getProcessingErrorMessage } from "@/lib/api/errors";
 
 function formatDate(value: string): string {
   const d = new Date(value);
@@ -293,7 +293,7 @@ export default function DocumentDetailPage() {
                             <div className="space-y-1">
                               <VersionStatusBadge status={v.processingStatus} />
                               {v.processingStatus === "FAILED" && v.errorCode ? (
-                                <p className="text-xs text-destructive">{v.errorCode}</p>
+                                <p className="text-xs text-destructive">{getProcessingErrorMessage(v.errorCode, "Processing failed.")}</p>
                               ) : null}
                             </div>
                           </TableCell>

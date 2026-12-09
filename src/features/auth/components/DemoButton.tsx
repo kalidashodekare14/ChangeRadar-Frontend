@@ -28,11 +28,11 @@ export function DemoButton({ className, variant = "outline" }: DemoButtonProps) 
     } catch (error) {
       if (isApiError(error)) {
         if (error.statusCode === 404 || (error.statusCode === 403 && error.errorCode !== "CSRF_INVALID")) {
-          toast.error(error.message || "Demo mode is not available.");
+          toast.error("Demo mode is not available right now.");
           return;
         }
         if (error.statusCode === 429) {
-          toast.error(error.message || "Demo is temporarily unavailable. Please try again later.");
+          toast.error("Demo is temporarily unavailable. Please try again later.");
           return;
         }
       }

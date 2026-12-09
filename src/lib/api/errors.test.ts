@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getErrorMessage, getValidationFieldErrors, toApiError } from "./errors";
+import { getErrorMessage, getProcessingErrorMessage, getSafeStatusMessage, getValidationFieldErrors, toApiError } from "./errors";
 
 describe("api error mapping", () => {
   it("maps a backend error envelope to ApiError", () => {
@@ -16,7 +16,8 @@ describe("api error mapping", () => {
     expect(err).toMatchObject({
       statusCode: 409,
       errorCode: "EMAIL_TAKEN",
-      message: "Email already in use",
+      // Raw backend message is intentionally not surfaced to end users.
+      message: getErrorMessage("EMAIL_TAKEN"),
       correlationId: "cid-1",
       path: "/api/v1/auth/register",
     });
@@ -56,11 +57,23 @@ describe("api error mapping", () => {
     const err = toApiError(new Error("boom"), { statusCode: 0, errorCode: "NETWORK_ERROR" });
     expect(err.statusCode).toBe(0);
     expect(err.errorCode).toBe("NETWORK_ERROR");
-    expect(err.message).toBe("boom");
+    // Raw JS error messages must not leak to end users.
+    expect(err.message).toBe(getErrorMessage("NETWORK_ERROR"));
   });
 
   it("returns an empty list for non-array validation details", () => {
     expect(getValidationFieldErrors({ field: "email" })).toEqual([]);
     expect(getValidationFieldErrors(undefined)).toEqual([]);
+  });
+
+  it("maps processing error codes to safe user messages", () => {
+    expect(getProcessingErrorMessage("AI_PROVIDER_ERROR")).toMatch(/couldn't be completed/i);
+    expect(getProcessingErrorMessage("UNREADABLE_FILE")).toMatch(/couldn't read this file/i);
+    expect(getProcessingErrorMessage("SOMETHING_UNKNOWN", "Fallback")).toBe("Fallback");
+  });
+
+  it("maps status codes to safe fallback messages", () => {
+    expect(getSafeStatusMessage(429)).toMatch(/too many requests/i);
+    expect(getSafeStatusMessage(500)).toMatch(/something went wrong/i);
   });
 });

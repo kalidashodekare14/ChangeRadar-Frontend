@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import * as React from "react";
 import Link from "next/link";
@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/ui/
 import { StatusBadge } from "@/shared/StatusBadge";
 import { SeverityBadge } from "@/shared/SeverityBadge";
 import { getApiErrorMessage } from "@/lib/api/formErrors";
-import { isApiError } from "@/lib/api/errors";
+import { isApiError, getProcessingErrorMessage } from "@/lib/api/errors";
 import { usePolling } from "@/hooks/usePolling";
 import { useCreateAiAnalysisMutation, useGetAiAnalysesQuery } from "../api";
 import { isTerminalAiAnalysisStatus, type AiAnalysisDto } from "../types";
@@ -187,7 +187,7 @@ export function AiAnalysisPanel({
                   <AlertCircle className="mt-0.5 h-4 w-4 text-destructive" aria-hidden="true" />
                   <div>
                     <p className="font-medium text-foreground">AI analysis failed.</p>
-                    <p className="text-muted-foreground">{selected.errorCode ? `Error: ${selected.errorCode}` : "You can retry by running analysis again."}</p>
+                    <p className="text-muted-foreground">{selected.errorCode ? getProcessingErrorMessage(selected.errorCode, "AI analysis could not be completed. Please try again.") : "You can retry by running analysis again."}</p>
                   </div>
                 </div>
               </div>
