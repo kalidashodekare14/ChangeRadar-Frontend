@@ -5,7 +5,7 @@ async function loginAsOwner(page: Page) {
   await installMockApi(page, { authenticated: false, role: "OWNER" });
   await page.goto("/login");
   await page.getByLabel("Email").fill("owner@example.com");
-  await page.getByLabel("Password").fill("Password123!");
+  await page.getByLabel(/^Password/).fill("Password123!");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page).toHaveURL(/\/workspaces/);
 }
@@ -14,7 +14,7 @@ async function loginAsViewer(page: Page, next?: string) {
   await installMockApi(page, { authenticated: false, role: "VIEWER" });
   await page.goto(next ? `/login?next=${encodeURIComponent(next)}` : "/login");
   await page.getByLabel("Email").fill("viewer@example.com");
-  await page.getByLabel("Password").fill("Password123!");
+  await page.getByLabel(/^Password/).fill("Password123!");
   await page.getByRole("button", { name: "Sign in" }).click();
 }
 
@@ -25,7 +25,7 @@ test.describe("Critical journeys", () => {
     await page.goto("/register");
     await page.getByLabel("Name").fill("Test Owner");
     await page.getByLabel("Email").fill("owner@example.com");
-    await page.getByLabel("Password").fill("Password123!");
+    await page.getByLabel(/^Password/).fill("Password123!");
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page).toHaveURL(/\/workspaces/);
 
@@ -122,7 +122,7 @@ test.describe("Critical journeys", () => {
     // middleware/app should redirect to login with next
     await expect(page).toHaveURL(/\/login\?next=/);
     await page.getByLabel("Email").fill("owner@example.com");
-    await page.getByLabel("Password").fill("Password123!");
+    await page.getByLabel(/^Password/).fill("Password123!");
     await page.getByRole("button", { name: "Sign in" }).click();
 
     await expect(page).toHaveURL(/\/w\/ws_1\/documents/);
