@@ -1,99 +1,140 @@
+<div align="center">
+
 # ChangeRadar
 
-**AI-assisted Document Change Intelligence Platform**
+### Document change intelligence for teams that cannot afford to miss a clause.
 
-ChangeRadar helps teams review versioned documents with confidence. It combines a deterministic diff engine, evidence-linked change inspection, and assistive AI impact analysis in one workspace. The diff establishes what changed; AI adds context; humans make the decision.
+Compare versioned documents with deterministic diffs, trace every change back to its evidence, and use AI as an assistant — never as the source of truth.
 
-**Live application:** <https://changeradar1.vercel.app>
+[Live application](https://changeradar1.vercel.app) · [Frontend source](https://github.com/kalidashodekare14/ChangeRadar-Frontend) · [Backend repository](https://github.com/kalidashodekare14/ChangeRadar-Backend) · [License](./LICENSE)
 
-This repository contains the Next.js frontend. The REST API, diff engine, background worker, database, and AI provider integration live in the companion backend repository:
+![Next.js](https://img.shields.io/badge/Next.js-15.1.11-000000?logo=nextdotjs&logoColor=white)
+![React](https://img.shields.io/badge/React-18.3.1-149ECA?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.6%2B-3178C6?logo=typescript&logoColor=white)
+![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-3.4-06B6D4?logo=tailwindcss&logoColor=white)
+![RTK Query](https://img.shields.io/badge/RTK_Query-Redux_Toolkit_2-764ABC?logo=redux&logoColor=white)
+![License](https://img.shields.io/badge/License-Proprietary-991B1B)
 
-- Live frontend: <https://changeradar1.vercel.app>
-- Frontend source: <https://github.com/kalidashodekare14/ChangeRadar-Frontend>
-- Backend source: <https://github.com/kalidashodekare14/ChangeRadar-Backend>
+</div>
 
-> **Status:** The MVP is feature-complete. Authentication, workspaces, document versioning, comparisons, AI analysis, review workflows, dashboard, invitations, landing page, automated tests, and CI are implemented. Deferred scope and staging/production operator checks are tracked in [`docs/TASKS.md`](./docs/TASKS.md) and [`docs/VERIFICATION_LOG.md`](./docs/VERIFICATION_LOG.md).
+---
+
+## Overview
+
+Contracts, policies, SOPs, and technical specifications often change in small but high-impact ways. Reading two versions side by side is slow, difficult to audit, and easy to get wrong.
+
+**ChangeRadar** turns that manual process into a review workflow built around three principles:
+
+1. **Deterministic first.** The comparison engine establishes what changed before AI is involved. The frontend never recalculates or invents comparison results.
+2. **Evidence over guesswork.** Every change stays connected to its source location, section path, page, and excerpt so reviewers can inspect the original context.
+3. **AI is assistive, not authoritative.** AI summaries and impact signals are clearly separated from deterministic evidence. A human makes the final decision.
+
+This repository contains the **Next.js frontend**. The REST API, diff engine, background worker, database, object storage integration, and AI provider adapters live in the [companion backend repository](https://github.com/kalidashodekare14/ChangeRadar-Backend).
+
+> **Project status:** The MVP is feature-complete. Authentication, workspaces, document versioning, comparisons, AI analysis, review workflows, dashboard, invitations, landing page, automated tests, and CI are implemented. Deferred scope and staging/production operator checks are tracked in [`docs/TASKS.md`](./docs/TASKS.md) and [`docs/VERIFICATION_LOG.md`](./docs/VERIFICATION_LOG.md).
+
+---
+
+## Product Preview
+
+![ChangeRadar comparison viewer](./public/marketing/comparison-viewer.svg)
+
+*Illustrative comparison workspace: change list, diff stream, evidence-linked detail panel, review progress, and AI analysis controls.*
 
 ---
 
 ## Table of Contents
 
+- [Product Preview](#product-preview)
 - [Why ChangeRadar](#why-changeradar)
-- [Core Features](#core-features)
-- [Architecture and Tech Stack](#architecture-and-tech-stack)
-- [Repository Structure](#repository-structure)
+- [Feature Highlights](#feature-highlights)
+- [Product Walkthrough](#product-walkthrough)
+- [Architecture](#architecture)
+- [Tech Stack](#tech-stack)
 - [Application Routes](#application-routes)
-- [Local Development Setup](#local-development-setup)
+- [Repository Structure](#repository-structure)
+- [Getting Started](#getting-started)
 - [Environment Variables](#environment-variables)
-- [Scripts, Testing, and Quality Gates](#scripts-testing-and-quality-gates)
-- [Screenshots and Preview](#screenshots-and-preview)
-- [Security and Privacy Notes](#security-and-privacy-notes)
+- [Scripts](#scripts)
+- [Testing and Quality Gates](#testing-and-quality-gates)
+- [Engineering Decisions](#engineering-decisions)
+- [Security and Privacy](#security-and-privacy)
 - [Known Limitations and Deferred Scope](#known-limitations-and-deferred-scope)
 - [Documentation](#documentation)
+- [License](#license)
 
 ---
 
 ## Why ChangeRadar
 
-Documents such as contracts, policies, SOPs, and technical specifications often change in small but high-impact ways. Reading two versions side by side is slow, difficult to audit, and easy to get wrong.
+| Manual review | With ChangeRadar |
+|---|---|
+| Side-by-side reading across long documents | Deterministic diff with change-by-change navigation |
+| Small but risky edits are easy to miss | `ADDED`, `REMOVED`, `MODIFIED`, and `STRUCTURAL` categories with explicit markers |
+| No consistent evidence trail for decisions | Section path, page, excerpt, and source location attached to every change |
+| Review context is hard to share with a team | Workspaces, roles, review statuses, notes, and progress in one place |
+| AI output is difficult to verify | AI insights are visually separated from deterministic evidence and labeled as assistive |
 
-ChangeRadar is built around three principles:
+### Built for documents where precision matters
 
-1. **Deterministic first.** The comparison engine establishes what changed before AI is involved. Comparison results are not recalculated or invented by the frontend.
-2. **Evidence over guesswork.** Every change remains connected to its source location, section path, page, and excerpt so reviewers can inspect the original context.
-3. **AI is assistive, not authoritative.** AI summaries, explanations, and impact signals are clearly separated from deterministic evidence. Human review stays in control.
+- Contracts and agreements
+- Policies and compliance documents
+- SOPs and operational procedures
+- Technical specifications and requirement revisions
 
 ---
 
-## Core Features
+## Feature Highlights
 
 ### Document versioning and ingestion
 
 - Upload and version **PDF, DOCX, TXT, and Markdown** documents inside a workspace.
-- Presigned direct-to-object-storage uploads with progress reporting and cancellation.
-- Server-side file type, size, signature, checksum, and duplicate-version validation before a version becomes usable.
-- Processing status polling for extraction jobs, with clear states for pending, processing, completed, and failed versions.
-- Structured text preview with page markers and section paths.
-- Document metadata editing, title filtering, status filtering, sorting, archiving, deletion, and download of the original file.
+- Client-side validation for supported extensions and a **10 MB** maximum file size.
+- Presigned direct-to-object-storage uploads using `XMLHttpRequest` for progress reporting and cancellation.
+- Upload lifecycle states: requesting URL → uploading → completing → processing → ready / failed / canceled.
+- Processing status polling with clear states for `PENDING`, `PROCESSING`, `COMPLETED`, and `FAILED`.
+- Friendly handling for duplicate versions, unsupported file types, signature mismatches, expired upload tokens, and inactive documents.
+- Document metadata editing, title filtering, status filtering, sorting, pagination, archiving, deletion, and original-file download.
+- Structured text preview with headings, list items, table rows, page markers, and section paths.
 
 ### Deterministic comparison
 
-- Compare two extracted versions of the same document.
-- **Side-by-side** and **unified** diff views of the same change stream, so the two views cannot drift.
+- Compare two completed versions of the same document.
+- **Side-by-side** and **unified** views backed by the same change stream, so the two views cannot drift.
 - Change categories: `ADDED`, `REMOVED`, `MODIFIED`, and `STRUCTURAL`, with text/icon markers so meaning never relies on color alone.
 - Inline diff rendering for modified text.
-- Filter by category, severity, and review status, with filters, view mode, and selected change stored in URL parameters.
+- Filters for category, severity, and review status.
+- Filters, view mode, and selected change are stored in URL parameters for shareable, reload-safe review links.
 - Keyboard navigation (`j` / `k`) and review shortcuts (`r` / `a` / `i`), plus a shortcuts dialog.
-- Sparse paged virtualization for large comparisons. A comparison can contain thousands of changes without loading them all at once; the test suite exercises a 5,000-change fixture.
-- Deep links to a specific change via `?change=`, including changes that are not yet in a loaded page.
-- Mobile-friendly tabbed viewer for changes, diff, and details.
+- Deep links to a specific change via `?change=`, including changes not yet present in a loaded page.
+- Mobile-friendly tabbed viewer for Changes, Diff, and Details.
 
 ### Evidence-linked change inspection
 
 - Every change exposes evidence such as section path, page number, source location, and excerpt.
 - The detail panel separates deterministic evidence from AI-generated interpretation.
-- "Show in document" opens the relevant version preview and scrolls to the source block when a block reference is available.
-- Long version previews are virtualized and rendered as safe text blocks; raw HTML injection is prohibited by lint rules.
+- **Show in document** opens the relevant version preview and scrolls to the source block when a block reference is available.
+- Long version previews are virtualized and rendered as safe text blocks.
+- Raw HTML injection is prohibited by lint rules.
 
 ### Assistive AI impact analysis
 
 - Workspace-level AI enable/disable setting.
 - AI analysis returns a summary plus per-change insights for explanations, business impact, risk, and recommendations.
-- Insights include contextual severity, confidence score, and an explicit "uncertain" flag where applicable.
+- Insights include contextual severity, confidence score, and an explicit **uncertain** flag where applicable.
 - AI coverage is explicit: the panel reports how many of the total changes were analyzed.
 - AI-only reruns and analysis history selection.
 - Clear states for disabled, not run, queued, processing, completed, failed, cancelled, and limit-reached analysis.
 - The deterministic comparison remains fully usable when AI is disabled, unavailable, or fails.
-- Provider integration is backend-side and provider-agnostic. The frontend displays the recorded `provider` and `model` metadata but holds no AI API keys and calls no AI provider directly.
-- Local and test runs default to the backend's keyless `fake` provider. Real providers are selected entirely by backend environment configuration (`AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY`, and optional `AI_BASE_URL`).
+- Provider integration is backend-side and provider-agnostic. The frontend displays recorded `provider` and `model` metadata but holds **no AI API keys** and calls no AI provider directly.
 
 ### Human review workflow
 
 - Review statuses: `UNREVIEWED`, `REVIEWED`, `NEEDS_ATTENTION`, and `IGNORED`.
-- Optional review notes with a 2,000-character limit.
-- Reviewer and review timestamp are shown with each change.
+- Optional review notes with a **2,000-character** limit.
+- Reviewer and review timestamp shown with each change.
 - Optimistic review updates across cached pages, with rollback on failure.
-- Review progress derived from the comparison summary (`total` minus `UNREVIEWED`) plus a dedicated needs-attention count.
+- Review progress derived from the comparison summary, plus a dedicated needs-attention count.
 - Review controls are permission-gated and hidden from read-only viewers.
 - Review actions are available from the detail panel and keyboard shortcuts.
 
@@ -105,6 +146,7 @@ ChangeRadar is built around three principles:
 - Member management, role changes, member removal, and workspace leaving.
 - Workspace invitations with role selection, expiry, status tracking, revocation, and an acceptance flow.
 - Canonical invite route `/invite/:token` with a compatibility redirect from `/invitations/:token`.
+- Invitation preview states for pending, expired, revoked, exhausted, and mismatched email addresses.
 - Account management: profile name, password change, active session list, session revocation, and sign-out-other-devices.
 - Last-used workspace persistence and safe post-login redirects.
 
@@ -114,152 +156,126 @@ ChangeRadar is built around three principles:
 - Recent documents and recent comparisons widgets.
 - Active processing widget that polls and refreshes related data when jobs finish.
 - Independent loading, error, and empty states per widget.
+- Onboarding card for empty workspaces.
 
 ### UX, accessibility, and performance
 
 - Light, Dark, and System themes via `next-themes`.
 - Semantic design tokens for diff, status, and severity states.
 - Responsive layouts with a mobile comparison viewer.
-- WCAG 2.2 AA engineering target: landmarks, visible focus, keyboard support, labeled forms, screen-reader announcements, and non-color diff markers.
+- **WCAG 2.2 AA engineering target:** landmarks, visible focus, keyboard support, labeled forms, screen-reader announcements, and non-color diff markers.
+- Automated axe scans for public and authenticated routes.
 - `prefers-reduced-motion` support and a global skip-to-content link.
 - Route-level code splitting and virtualization for large lists and previews.
+- Sparse paged virtualization for large comparisons — the test suite exercises a **5,000-change** fixture.
 
 ---
 
-## Architecture and Tech Stack
-
-ChangeRadar is split into two repositories and two backend runtime processes:
+## Product Walkthrough
 
 ```text
-Browser
-  |
-  |  same-origin requests to /api/v1
-  v
-Next.js 15 frontend (this repository)
-  |
-  |  Next.js rewrite: /api/:path* -> BACKEND_URL/api/:path*
-  v
-NestJS REST API (companion backend, /api/v1)
-  |-- PostgreSQL 17 + Prisma 7 + row-level security
-  |-- Redis 7.4 + BullMQ
-  |     `-- Worker process: extraction, comparison, AI analysis, maintenance
-  |-- S3-compatible object storage (presigned PUT/GET)
-  `-- AI provider adapter (fake, Gemini, OpenAI, Groq, OpenRouter, OpenAI-compatible)
-
-Browser --presigned PUT/GET--> object storage
+1. Create a workspace
+      ↓
+2. Upload two versions of a document
+      ↓
+3. Wait for extraction to complete
+      ↓
+4. Create a deterministic comparison
+      ↓
+5. Inspect changes, evidence, and source context
+      ↓
+6. Optionally run assistive AI impact analysis
+      ↓
+7. Mark changes Reviewed / Needs Attention / Ignored
+      ↓
+8. Share the comparison URL with reviewers
 ```
 
-The frontend never sends authentication cookies or CSRF headers to the storage origin. Uploads go directly to storage with a short-lived presigned URL, and the backend verifies the uploaded object before creating a version.
+The intended trust boundary is simple:
 
-### Frontend stack
+- **The diff engine** says *what changed*.
+- **Evidence** says *where and in what context*.
+- **AI** suggests *why it may matter*.
+- **A human reviewer** decides *what to do*.
 
-| Area | Technology |
-|---|---|
-| Framework | Next.js 15.1.11, App Router |
-| Language | TypeScript 5.6, strict mode |
-| UI runtime | React 18.3 |
-| Styling | Tailwind CSS 3.4 |
-| Components | shadcn/ui primitives, Radix UI, Lucide icons |
-| Server state | Redux Toolkit 2 + RTK Query |
-| Client state | Redux Toolkit UI slice with localStorage persistence for the last workspace |
-| Forms and validation | React Hook Form 7 + Zod 3 |
-| Theming | `next-themes` (Light / Dark / System) |
-| Virtualization | `@tanstack/react-virtual` |
-| Notifications | `sonner` |
-| Unit and component tests | Vitest, React Testing Library, MSW |
-| End-to-end tests | Playwright, `@axe-core/playwright` |
-| CI | GitHub Actions |
+---
 
-### Backend and platform stack
+## Architecture
 
-| Area | Technology |
-|---|---|
-| API | NestJS 12 REST API under `/api/v1` |
-| Runtime | Node.js 26.13.x for the backend |
-| Database | PostgreSQL 17, Prisma 7, manual RLS and SQL policies |
-| Queue and background work | Redis 7.4, BullMQ 6 |
-| Worker | Separate `dist/worker.js` process using the same codebase and configuration |
-| Queues | `document-extraction`, `comparison`, `ai-analysis`, `maintenance` |
-| Object storage | S3-compatible storage; RustFS 1.0.7 for local development; AWS SDK v3 |
-| AI integration | Provider-agnostic adapter configured by environment (`fake`, `gemini`, `openai`, `groq`, `openrouter`, `openai-compatible`) |
-| Auth | HttpOnly cookie sessions, opaque refresh tokens, CSRF double-submit |
-| Observability | Structured Pino logs and correlation IDs |
+```mermaid
+flowchart LR
+    Browser["Browser"]
+    Next["Next.js 15 App Router<br/>ChangeRadar frontend"]
+    API["Companion REST API<br/>/api/v1"]
+    DB[("PostgreSQL")]
+    Queue[("Redis / job queue")]
+    Worker["Background worker"]
+    Storage[("S3-compatible<br/>object storage")]
+
+    Browser -->|"same-origin /api/v1"| Next
+    Next -->|"Next.js rewrite<br/>/api/:path* → BACKEND_URL/api/:path*"| API
+    API --> DB
+    API --> Queue
+    Queue --> Worker
+    API --> Storage
+    Browser -.->|"presigned PUT / GET<br/>no cookies or CSRF headers"| Storage
+```
 
 ### Frontend integration model
 
-- Feature data and mutation calls go through the central RTK Query `baseApi` at `/api/v1`; CSRF bootstrap uses the shared API utility.
+- Feature data and mutation calls go through the central RTK Query `baseApi` at `/api/v1`.
 - Requests use `credentials: "include"` so HttpOnly cookies work through the same-origin rewrite.
-- Non-GET requests attach `X-CSRF-Token`; a missing token is bootstrapped once via `GET /auth/csrf`.
-- A `403 CSRF_INVALID` response triggers one fresh CSRF bootstrap and one retry, never a loop.
+- Non-GET requests attach `X-CSRF-Token` from the `cr_csrf` cookie; a missing token is bootstrapped once via `GET /auth/csrf`.
+- A `403 CSRF_INVALID` response triggers one fresh CSRF bootstrap and one retry — never a loop.
 - A `401 TOKEN_EXPIRED` response triggers a single shared refresh request; concurrent requests wait for the same refresh and retry once.
 - API errors are normalized into a typed `ApiError` with `statusCode`, `errorCode`, `message`, `details`, and `correlationId`.
 - Polling uses the shared `usePolling` hook: 2-second interval, backoff to 5 seconds after 30 seconds, paused while the tab is hidden, and stopped on terminal status.
-- `middleware.ts` provides preliminary route protection only. Backend authorization remains authoritative.
+- `middleware.ts` provides preliminary cookie-based route protection only. Backend authorization remains authoritative.
 
-The full API contract is documented in [`docs/api-contract.md`](./docs/api-contract.md). The frontend architecture and decision log are in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+The full API contract is documented in [`docs/api-contract.md`](./docs/api-contract.md). Frontend architecture and the decision log are in [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
 
 ---
 
-## Repository Structure
+## Tech Stack
 
-This repository contains the frontend application, tests, and product/architecture documentation.
+### Application
 
-```text
-ChangeRadar-Frontend/
-|-- .github/
-|   `-- workflows/ci.yml          # Lint, typecheck, test, build, and E2E jobs
-|-- docs/
-|   |-- ARCHITECTURE.md           # Frontend architecture and decisions
-|   |-- PLAN.md                   # Development plan
-|   |-- SETUP_DECISIONS.md        # Tooling, tokens, API patterns, verification notes
-|   |-- TASKS.md                  # MVP checklist and deferred scope
-|   |-- VERIFICATION_LOG.md       # Phase 10 release verification log
-|   `-- api-contract.md           # Backend integration contract
-|-- e2e/
-|   |-- journeys.spec.ts          # Critical user journeys
-|   |-- accessibility.spec.ts     # axe scans for main routes
-|   `-- helpers/mockApi.ts        # Deterministic Playwright API interception
-|-- public/
-|   |-- marketing/
-|   |   `-- comparison-viewer.svg # Illustrative comparison preview
-|   `-- og-image.svg
-|-- src/
-|   |-- app/
-|   |   |-- (marketing)/          # Public landing page
-|   |   |-- (auth)/               # Login and registration
-|   |   |-- (app)/
-|   |   |   |-- (topbar)/         # Account and workspace selection
-|   |   |   `-- w/[workspaceId]/  # Dashboard, documents, comparisons, settings
-|   |   |-- invite/[token]/       # Canonical invitation acceptance page
-|   |   |-- invitations/[token]/  # Compatibility redirect to /invite/:token
-|   |   |-- layout.tsx            # Root metadata, fonts, skip link, providers
-|   |   |-- error.tsx
-|   |   `-- not-found.tsx
-|   |-- features/
-|   |   |-- auth/                 # Login, register, account, sessions, demo
-|   |   |-- workspaces/           # Workspaces, members, roles, invitations
-|   |   |-- documents/            # Documents, versions, upload, preview
-|   |   |-- comparisons/          # Viewer, diff, AI panel, review
-|   |   |-- dashboard/            # Summary and activity widgets
-|   |   `-- landing/              # Landing page content and preview components
-|   |-- ui/                       # shadcn/ui primitives
-|   |-- shared/                   # Shared states, badges, dialogs, form fields
-|   |-- layouts/                  # Marketing, authentication, and app shells
-|   |-- lib/                      # API base, CSRF, errors, auth route helpers
-|   |-- hooks/                    # Shared hooks such as usePolling
-|   |-- store/                    # Redux store, typed hooks, UI persistence
-|   |-- styles/                   # Global CSS and semantic design tokens
-|   `-- test/                     # MSW server, handlers, fixtures, setup
-|-- middleware.ts                 # Preliminary cookie-based route protection
-|-- next.config.mjs               # API rewrite and invitation referrer policy
-|-- tailwind.config.ts
-|-- vitest.config.ts
-|-- playwright.config.ts
-|-- package.json
-`-- tsconfig.json
-```
+| Area | Technology |
+|---|---|
+| Framework | **Next.js 15.1.11** (App Router) |
+| Language | **TypeScript `^5.6.3`** (strict mode) |
+| UI runtime | **React `^18.3.1`** |
+| Styling | **Tailwind CSS `^3.4.14`** |
+| Components | shadcn/ui primitives, **Radix UI**, **Lucide** icons |
+| Server state | **Redux Toolkit `^2.3.0`** + **RTK Query** |
+| Client state | Redux Toolkit UI slice with `localStorage` persistence for the last workspace |
+| Forms and validation | **React Hook Form `^7.53.2`** + **Zod `^3.23.8`** |
+| Theming | **next-themes `^0.4.3`** (Light / Dark / System) |
+| Virtualization | **@tanstack/react-virtual `^3.10.8`** |
+| Notifications | **sonner `^2.0.8`** |
+| Typography | `next/font` with Inter |
 
-The companion backend repository follows a modular NestJS structure with `src/main.ts` (API), `src/worker.ts` (worker), `src/modules/*` (auth, workspaces, documents, versions, comparisons, AI, and related domains), `prisma/schema.prisma`, `prisma/migrations`, and `prisma/manual` for RLS and SQL policies.
+### Testing and tooling
+
+| Area | Technology |
+|---|---|
+| Unit and component tests | **Vitest `^2.1.3`**, React Testing Library `^16.0.1`, MSW `^2.6.0` |
+| End-to-end tests | **Playwright `^1.48.2`** |
+| Accessibility checks | **@axe-core/playwright `^4.10.0`** |
+| Linting | ESLint `^8.57.1` + `eslint-config-next` 15.1.11 |
+| CI | GitHub Actions on Node.js 22 |
+
+### Companion backend
+
+The frontend is intentionally decoupled from backend implementation details. The companion API is responsible for:
+
+- Authentication cookies and refresh-token rotation
+- Authorization and workspace permissions
+- Document extraction and deterministic comparison
+- AI provider integration and analysis history
+- Object-storage signing and upload verification
+- Background processing through a worker
+- Persistence and audit data
 
 ---
 
@@ -267,65 +283,114 @@ The companion backend repository follows a modular NestJS structure with `src/ma
 
 | Route | Purpose |
 |---|---|
-| `/` | Landing page, product overview, and demo entry point |
+| `/` | Public landing page, product overview, and demo entry point |
 | `/login`, `/register` | Authentication |
 | `/account` | Profile, password, and active sessions |
 | `/workspaces` | Workspace selection and creation |
 | `/w/[workspaceId]` | Workspace dashboard |
 | `/w/[workspaceId]/documents` | Document list, filtering, sorting, creation |
 | `/w/[workspaceId]/documents/[documentId]` | Document detail, versions, upload, comparisons |
-| `/w/[workspaceId]/documents/[documentId]/versions/[versionId]` | Structured version preview and download |
+| `/w/[workspaceId]/documents/[documentId]/versions/[versionId]` | Structured version preview and download; `?block=` scrolls to a source block |
 | `/w/[workspaceId]/comparisons` | Comparison list |
-| `/w/[workspaceId]/comparisons/new` | Create a comparison |
-| `/w/[workspaceId]/comparisons/[comparisonId]` | Comparison viewer, AI panel, and review |
-| `/w/[workspaceId]/settings` | Workspace settings and AI privacy toggle |
+| `/w/[workspaceId]/comparisons/new` | Create a comparison; accepts an optional `?documentId=` preselection |
+| `/w/[workspaceId]/comparisons/[comparisonId]` | Comparison viewer, AI panel, and review workflow |
+| `/w/[workspaceId]/settings` | Workspace name and AI privacy settings |
 | `/w/[workspaceId]/settings/members` | Member and role management |
 | `/w/[workspaceId]/settings/invitations` | Invitation management |
-| `/invite/[token]` | Invitation preview and acceptance |
+| `/invite/[token]` | Canonical invitation preview and acceptance |
 | `/invitations/[token]` | Compatibility alias that redirects to `/invite/[token]` |
+
+Comparison viewer URL state uses `category`, `severity`, `reviewStatus`, `view`, and `change` query parameters.
 
 ---
 
-## Local Development Setup
+## Repository Structure
 
-### 1. Prerequisites
+```text
+ChangeRadar-Frontend/
+|-- .github/
+|   `-- workflows/ci.yml              # Lint, typecheck, unit tests, build, E2E
+|-- docs/
+|   |-- ARCHITECTURE.md               # Frontend architecture and decisions
+|   |-- api-contract.md               # Backend integration contract
+|   |-- PLAN.md                       # Development plan
+|   |-- SETUP_DECISIONS.md            # Tooling, design tokens, API patterns
+|   |-- TASKS.md                      # MVP checklist and deferred scope
+|   `-- VERIFICATION_LOG.md           # Release verification log
+|-- e2e/
+|   |-- journeys.spec.ts              # Seven critical user journeys
+|   |-- accessibility.spec.ts         # axe scans for main routes
+|   `-- helpers/mockApi.ts            # Deterministic Playwright API interception
+|-- public/
+|   |-- marketing/
+|   |   `-- comparison-viewer.svg     # Illustrative comparison preview
+|   `-- og-image.svg
+|-- src/
+|   |-- app/                          # App Router routes only
+|   |   |-- (marketing)/              # Public landing page
+|   |   |-- (auth)/                   # Login and registration
+|   |   |-- (app)/
+|   |   |   |-- (topbar)/             # Account and workspace selection
+|   |   |   `-- w/[workspaceId]/      # Dashboard, documents, comparisons, settings
+|   |   |-- invite/[token]/           # Canonical invitation acceptance
+|   |   |-- invitations/[token]/      # Compatibility redirect
+|   |   |-- layout.tsx                # Metadata, fonts, skip link, providers
+|   |   |-- error.tsx
+|   |   `-- not-found.tsx
+|   |-- features/
+|   |   |-- auth/                     # Login, register, account, sessions, demo
+|   |   |-- workspaces/               # Workspaces, members, roles, invitations
+|   |   |-- documents/                # Documents, versions, upload, preview
+|   |   |-- comparisons/              # Viewer, diff, AI panel, review
+|   |   |-- dashboard/                # Summary and activity widgets
+|   |   `-- landing/                  # Landing page content and preview components
+|   |-- ui/                           # shadcn/ui primitives
+|   |-- shared/                       # Shared states, badges, dialogs, form fields
+|   |-- layouts/                      # Marketing, authentication, and app shells
+|   |-- lib/                          # API base, CSRF, errors, auth route helpers
+|   |-- hooks/                        # Shared hooks such as usePolling
+|   |-- store/                        # Redux store, typed hooks, UI persistence
+|   |-- styles/                       # Global CSS and semantic design tokens
+|   `-- test/                         # MSW server, handlers, fixtures, setup
+|-- middleware.ts                     # Preliminary cookie-based route protection
+|-- next.config.mjs                   # API rewrite and invitation referrer policy
+|-- tailwind.config.ts
+|-- vitest.config.ts
+|-- playwright.config.ts
+|-- package.json
+`-- tsconfig.json
+```
 
-For frontend-only development:
+Feature code is organized by business domain. `app/` contains thin route entry points; `features/` owns domain APIs, schemas, components, and hooks; `ui/`, `shared/`, and `lib/` contain reusable, feature-agnostic code.
 
-- **Node.js 20+** and npm. The CI workflow uses Node.js 22.
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Node.js 20+** and npm. CI uses Node.js 22.
 - Git.
-- A reachable ChangeRadar backend, either the hosted backend or a local backend.
+- A reachable ChangeRadar backend, either the hosted backend or a local backend instance.
 
-For full-stack local development, you also need:
-
-- **Node.js 26.13.x and npm 11.20.x** for the backend repository, as required by its `package.json` and `.nvmrc`.
-- **Docker Desktop with Compose v2/v5** to run PostgreSQL, Redis, and RustFS locally.
-
-### 2. Clone the repositories
+### 1. Clone the frontend
 
 ```bash
 git clone https://github.com/kalidashodekare14/ChangeRadar-Frontend.git
 cd ChangeRadar-Frontend
 ```
 
-If you want to run the backend locally, clone it alongside the frontend:
-
-```bash
-cd ..
-git clone https://github.com/kalidashodekare14/ChangeRadar-Backend.git
-```
-
-### 3. Install frontend dependencies
+### 2. Install dependencies
 
 ```bash
 npm ci
 ```
 
-Use `npm install` only when you intentionally need to update dependencies or the lockfile.
+Use `npm install` only when intentionally updating dependencies or the lockfile.
 
-### 4. Configure the frontend environment
+### 3. Configure the environment
 
-Create `.env.local` from `.env.example`:
+Create `.env.local` from the example file:
 
 ```bash
 # macOS, Linux, or Git Bash
@@ -337,13 +402,7 @@ cp .env.example .env.local
 Copy-Item .env.example .env.local
 ```
 
-At minimum, set `BACKEND_URL` and `NEXT_PUBLIC_APP_URL`. See [Environment Variables](#environment-variables) for the full list.
-
-### 5. Start the backend
-
-#### Option A: Use the hosted backend (fastest)
-
-This is the quickest path for frontend work. No local Docker services are required.
+For the fastest frontend-only setup, point at the hosted backend:
 
 ```env
 BACKEND_URL=https://changeradar-backend.onrender.com
@@ -351,91 +410,15 @@ NEXT_PUBLIC_APP_URL=http://localhost:3000
 NEXT_PUBLIC_API_MOCKING=false
 ```
 
-Notes:
+If you run the companion backend locally, use its local origin instead:
 
-- The hosted backend may cold-start after idle periods, which can add latency to the first request.
-- The frontend proxies `/api/*` through the Next.js rewrite, so the browser does not call the backend cross-origin.
+```env
+BACKEND_URL=http://localhost:4000
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_API_MOCKING=false
+```
 
-#### Option B: Run the full stack locally
-
-Run these commands in the companion `ChangeRadar-Backend` repository.
-
-1. Install backend dependencies and create its environment file:
-
-   ```bash
-   npm ci
-   cp .env.example .env
-   ```
-
-   On Windows PowerShell, use `Copy-Item .env.example .env`.
-
-2. Start PostgreSQL, Redis, and RustFS:
-
-   ```bash
-   docker compose up -d postgres redis storage storage-init
-   ```
-
-   Local service ports:
-
-   | Service | Port |
-   |---|---|
-   | Frontend | 3000 |
-   | API | 4000 |
-   | PostgreSQL (host) | 5433 |
-   | Redis | 6379 |
-   | RustFS S3 API | 9000 |
-   | RustFS console | 9001 |
-
-3. Prepare the database and seed development data:
-
-   ```bash
-   npm run db:generate
-   npm run db:roles
-   npm run db:migrate:deploy
-   npm run db:manual
-   npm run db:seed
-   ```
-
-   These are backend commands. `db:roles` creates the migrator and runtime database roles, `db:migrate:deploy` applies Prisma migrations, and `db:manual` applies RLS, helper functions, checks, and grants. Database migrations are never run automatically by the API or worker at startup.
-
-4. Start the API and worker in separate terminals:
-
-   ```bash
-   # Terminal 1
-   npm run start:api:dev
-   ```
-
-   ```bash
-   # Terminal 2
-   npm run start:worker:dev
-   ```
-
-   The API listens on `http://localhost:4000`. Check readiness with:
-
-   ```bash
-   curl http://localhost:4000/api/v1/health/ready
-   ```
-
-5. Point the frontend at the local API in `.env.local`:
-
-   ```env
-   BACKEND_URL=http://localhost:4000
-   NEXT_PUBLIC_APP_URL=http://localhost:3000
-   NEXT_PUBLIC_API_MOCKING=false
-   ```
-
-   For presigned uploads, the backend must expose a browser-reachable storage endpoint. In the backend `.env`, set `APP_URL=http://localhost:3000` and `S3_PUBLIC_ENDPOINT=http://localhost:9000`.
-
-6. Optional: if you ran `db:seed`, the backend development seed user is:
-
-   ```text
-   Email:    dev@example.com
-   Password: Changeradar-dev-only
-   ```
-
-   This account is for local development only.
-
-### 6. Start the frontend
+### 4. Start the development server
 
 ```bash
 npm run dev
@@ -443,38 +426,36 @@ npm run dev
 
 Open <http://localhost:3000>.
 
-### 7. Optional: enable the demo flow
+### 5. Optional: enable the demo flow
 
-The "Try demo" button is shown only when the frontend flag is enabled and the backend supports the demo endpoint and seeded data.
-
-Frontend `.env.local`:
+The **Try demo** button is shown only when the frontend flag is enabled and the backend supports the demo endpoint and seeded data.
 
 ```env
 NEXT_PUBLIC_DEMO_ENABLED=true
 ```
 
-Backend `.env`:
+The demo flow calls `POST /api/v1/auth/demo`, creates a demo session, and redirects to a prepared comparison. The backend must also have demo mode enabled.
 
-```env
-DEMO_ENABLED=true
-```
+### Notes
 
-The demo flow calls `POST /api/v1/auth/demo`, creates a demo session and seeded workspace data, and redirects to a prepared comparison.
+- The hosted backend may cold-start after idle periods, which can add latency to the first request.
+- The browser calls `/api/*` on the frontend origin; the Next.js rewrite proxies requests to `BACKEND_URL`, keeping cookie and CSRF behavior same-origin.
+- For full-stack local development, follow the setup instructions in the [backend repository](https://github.com/kalidashodekare14/ChangeRadar-Backend).
 
 ---
 
 ## Environment Variables
 
-The `.env.example` template defines the following variables. Use `.env.local` for local development and configure the same values per deployment environment.
+The `.env.example` template defines the following variables. Use `.env.local` for local development and configure equivalent values per deployment environment.
 
-| Variable | Required | Example | Purpose |
-|---|---:|---|---|
-| `BACKEND_URL` | Yes for a working API | `https://changeradar-backend.onrender.com` or `http://localhost:4000` | Server-side origin used by the Next.js rewrite `/api/:path* -> ${BACKEND_URL}/api/:path*`. Not exposed as a public variable. |
-| `NEXT_PUBLIC_APP_URL` | Yes | `http://localhost:3000` | Public app URL used for metadata, canonical URLs, Open Graph, and deployment context. |
-| `NEXT_PUBLIC_STORAGE_ORIGIN` | Optional | `http://localhost:9000` | Present in the environment template for deployment context. Current upload and download flows use presigned URLs returned by the backend; no frontend code reads this variable directly. |
-| `NEXT_PUBLIC_GITHUB_URL` | Optional | `https://github.com/your-org/your-repo` | Shows a GitHub link in the marketing header and landing page when set. |
-| `NEXT_PUBLIC_API_MOCKING` | Optional | `false` | Present in the environment template for compatibility. The current development server does not auto-enable MSW; automated tests use MSW through the Vitest setup. Keep this `false` for normal development and deployment. |
-| `NEXT_PUBLIC_DEMO_ENABLED` | Optional | `false` | Shows the "Try demo" UI when set to `true`. The backend must also have demo mode enabled. |
+| Variable | Required | Purpose |
+|---|---:|---|
+| `BACKEND_URL` | Yes for a working API | Server-side backend origin used by the Next.js rewrite `/api/:path* → ${BACKEND_URL}/api/:path*`. Not exposed to the browser. |
+| `NEXT_PUBLIC_APP_URL` | Recommended | Public application URL used for `metadataBase`, canonical URLs, Open Graph metadata, and deployment context. |
+| `NEXT_PUBLIC_STORAGE_ORIGIN` | Optional | Reserved deployment context for the storage origin. Current upload and download flows use presigned URLs returned by the backend; no frontend runtime code reads this variable directly. |
+| `NEXT_PUBLIC_GITHUB_URL` | Optional | GitHub URL shown in the marketing header and landing page when set. |
+| `NEXT_PUBLIC_API_MOCKING` | Optional | Compatibility flag retained in the environment template. The development server does not auto-enable MSW; automated tests use MSW through the Vitest setup. Keep this `false` for normal development and deployment. |
+| `NEXT_PUBLIC_DEMO_ENABLED` | Optional | Set to `true` to show the **Try demo** UI. The backend must also support and enable demo mode. |
 
 Important notes:
 
@@ -484,11 +465,9 @@ Important notes:
 
 ---
 
-## Scripts, Testing, and Quality Gates
+## Scripts
 
-### Available scripts
-
-These are the exact scripts defined in `package.json`.
+These are the exact scripts defined in [`package.json`](./package.json):
 
 | Command | Description |
 |---|---|
@@ -502,18 +481,27 @@ These are the exact scripts defined in `package.json`.
 | `npm run test:e2e` | Run the Playwright end-to-end suite. |
 | `npm run test:e2e:ui` | Open the Playwright UI mode. |
 
+---
+
+## Testing and Quality Gates
+
 ### Unit and component tests
 
-The Vitest suite covers API behavior, CSRF bootstrap and retry, refresh-on-401, error mapping, permissions, forms, uploads, document lists, version preview, comparisons, pagination, AI states, review updates, invitations, dashboard widgets, and the landing page.
+The Vitest suite covers:
+
+- API behavior, CSRF bootstrap and retry, refresh-on-401, and error mapping
+- Authentication forms, account sessions, and theme toggling
+- Permissions, workspace layout, workspace selection, members, and invitations
+- Document lists, uploads, file validation, version previews, and permissions
+- Comparison creation, viewer behavior, paging, sparse changes, polling, AI states, and review updates
+- Dashboard widgets and the landing page
 
 Tests use:
 
-- Vitest for the test runner.
-- React Testing Library for component behavior.
-- MSW for contract-shaped API mocking, with unhandled requests treated as errors.
-- Shared fixtures and handlers under `src/test/msw/`.
-
-Run:
+- **Vitest** for the test runner.
+- **React Testing Library** for component behavior.
+- **MSW** for contract-shaped API mocking, with unhandled requests treated as errors.
+- Shared handlers and fixtures under `src/test/msw/`.
 
 ```bash
 npm run test
@@ -521,9 +509,17 @@ npm run test
 
 ### End-to-end and accessibility tests
 
-The Playwright suite covers seven critical journeys plus axe scans of the main public and authenticated routes. By default, the E2E harness intercepts `/api/v1/**` in the browser, so the suite is deterministic and does not depend on a running backend.
+The Playwright suite covers seven critical journeys:
 
-Run:
+1. Register → create a document → compare versions → review a change.
+2. Try demo → open a prepared comparison → run AI → see insights.
+3. Owner invites a second user → invitee accepts → sees the workspace.
+4. Viewer sees no edit, upload, or review controls.
+5. Logged-out visit to a protected page → login → returned to the page.
+6. Access-token expiry refreshes transparently without redirecting to login.
+7. A 5,000-change comparison supports deep-link jumps and review progress updates.
+
+The suite also runs axe scans against the main public and authenticated routes. Playwright intercepts `/api/v1/**` in the browser, so the tests are deterministic and do not require a running backend.
 
 ```bash
 npx playwright install chromium
@@ -538,9 +534,7 @@ npm run test:e2e:ui
 
 The Playwright configuration builds and starts the app on port `3100` unless an existing server is reused.
 
-### Release quality gate
-
-Run the same checks used by CI before merging or releasing:
+### Recommended pre-merge gate
 
 ```bash
 npm run lint
@@ -558,70 +552,56 @@ GitHub Actions runs on pushes and pull requests to `main` and `development`:
 3. Run `npm run typecheck`.
 4. Run `npm test`.
 5. Run `npm run build`.
-6. Run Playwright E2E tests on pull requests targeting `main`, including browser installation and report upload.
+6. Run Playwright E2E tests on pull requests targeting `main`, including Chromium installation and report upload.
 
 ---
 
-## Screenshots and Preview
+## Engineering Decisions
 
-> This section is ready for sanitized product screenshots. Add images under `docs/assets/` and replace the placeholder paths. Do not include real customer documents, credentials, tokens, or personal data.
+A few decisions shape the codebase:
 
-| View | Suggested file | Status |
-|---|---|---|
-| Landing page | `docs/assets/landing-page.png` | Placeholder |
-| Comparison viewer with diff and details | `docs/assets/comparison-viewer.png` | Placeholder |
-| AI panel and review controls | `docs/assets/review-ai-panel.png` | Optional |
-| Document version preview | `docs/assets/version-preview.png` | Optional |
-
-Add the images with:
-
-```markdown
-![ChangeRadar landing page](docs/assets/landing-page.png)
-
-![ChangeRadar comparison viewer](docs/assets/comparison-viewer.png)
-```
-
-The repository includes an illustrative, sanitized comparison preview asset at [`public/marketing/comparison-viewer.svg`](./public/marketing/comparison-viewer.svg). The visible landing-page preview is rendered by the `ComparisonPreview` component with illustrative data.
-
-For a short demo video or GIF, a useful capture flow is:
-
-```text
-Landing page -> Try demo -> Comparison viewer -> Filter and navigate changes
--> Open AI insight -> Mark a change reviewed -> Show updated review progress
-```
-
-Keep large media files out of the repository or compress them appropriately. Link externally when a full demo video is too heavy for Git.
+- **Backend API contracts are authoritative.** The UI does not calculate comparison results, severity, or permissions.
+- **RTK Query owns server state.** API data is not duplicated in Redux slices.
+- **Workspace identity lives in the URL.** `/w/[workspaceId]/...` keeps links shareable and prevents global workspace state from drifting.
+- **Review state lives in URL parameters where it matters.** Filters, view mode, and the selected change survive reloads and can be shared.
+- **Large comparisons are paged and virtualized.** The viewer loads pages of 50 changes, prefetches neighbors, and resolves deep links by index rather than loading the full run.
+- **Optimistic review updates include rollback.** Cached change pages and comparison summaries update immediately, then reconcile on failure.
+- **Auth is cookie-based.** The frontend never stores access or refresh tokens in browser storage.
+- **Route protection is preliminary.** `middleware.ts` checks for the presence of the `cr_access` cookie; the backend remains the authorization layer.
+- **Document content is rendered as text.** `dangerouslySetInnerHTML` is banned by ESLint via `react/no-danger`.
+- **AI is optional by design.** Deterministic comparison remains fully usable when AI is disabled, unavailable, or fails.
 
 ---
 
-## Security and Privacy Notes
+## Security and Privacy
 
 - Authentication uses HttpOnly cookies issued by the backend. The frontend does not read or store access or refresh tokens.
 - Every non-GET API request uses CSRF double-submit protection with `X-CSRF-Token`.
-- The frontend stores only non-sensitive UI preferences in `localStorage` (last workspace ID and theme preference); it does not store document content or credentials there.
-- Document content is rendered as text nodes. `dangerouslySetInnerHTML` is prohibited by ESLint (`react/no-danger`), and raw HTML is not injected.
-- The frontend never sends cookies or CSRF headers to the object storage origin during presigned uploads.
-- Document content, credentials, tokens, and presigned URLs are not written to application logs.
+- A `cr_access` cookie presence check provides preliminary route protection only; backend authorization is authoritative.
+- Presigned uploads and downloads go directly to object storage. The frontend sends no cookies or CSRF headers to the storage origin.
+- The frontend stores only non-sensitive UI preferences in `localStorage` (last workspace ID and theme preference). It does not store document content or credentials there.
+- Document content is rendered as text nodes. Raw HTML injection is prohibited by ESLint.
 - Invitation routes set `Referrer-Policy: no-referrer` because the token is part of the URL path.
-- No client-side error monitoring or analytics SDK is configured in this repository.
-- Backend authorization is authoritative. The frontend's `middleware.ts` performs a preliminary cookie-presence check only.
+- Document content, credentials, tokens, and presigned URLs are not written to application logs.
+- No client-side error-monitoring or analytics SDK is configured in this repository.
+- The frontend holds no AI provider credentials and calls no AI provider directly.
 
 ---
 
 ## Known Limitations and Deferred Scope
 
-ChangeRadar is MVP feature-complete, but the following are intentionally out of scope or still operator-dependent:
+ChangeRadar is MVP feature-complete, but the following are intentionally out of scope or operator-dependent:
 
 - **Preview:** version preview is structured text, not original-page PDF rendering, rich DOCX rendering, or rich Markdown rendering.
-- **Diff context:** the MVP diff stream shows changed blocks only. Unchanged surrounding context is available through "Show in document".
+- **Diff context:** the MVP diff stream shows changed blocks only. Unchanged surrounding context is available through **Show in document**.
 - **Change categories:** the UI accepts all category values, but the MVP engine produces `ADDED`, `REMOVED`, `MODIFIED`, and `STRUCTURAL`; `SEMANTIC` and `FORMATTING` presentation is deferred.
 - **Large comparisons:** sparse paged virtualization is implemented and tested with a 5,000-change fixture, but extremely large documents still depend on backend limits.
 - **AI:** AI is assistive. Insights are not guaranteed fact, coverage may be partial, and deterministic evidence remains the source of truth.
-- **Demo:** "Try demo" depends on backend demo mode, seeded data, and rate limits.
-- **Hosted backend:** Render free-tier cold starts can add latency after idle periods.
+- **Demo:** **Try demo** depends on backend demo mode, seeded data, and rate limits.
+- **Hosted backend:** free-tier cold starts can add latency after idle periods.
 - **Deployment:** staging and production checks such as deployed rewrite behavior, cookie/CSRF behavior over HTTPS, proxy-hop client IPs, storage CORS, and responsive device checks require operator access.
 - **Monitoring:** no client error-monitoring SDK is configured by default.
-- **Deferred features:** Google OAuth, email verification, password reset, workspace deletion and ownership transfer, folders, tags, retention states, PDF.js and rich preview, SEMANTIC/FORMATTING display, review history timeline, reports, notifications, SSE, activity timeline, global search, data export, billing and usage, support entry points, privacy-safe analytics, and visual regression testing.
+- **Deferred features:** Google OAuth, email verification, password reset, workspace deletion and ownership transfer, folders, tags, retention states, PDF.js and rich preview, `SEMANTIC`/`FORMATTING` display, review history timeline, reports, notifications, SSE, activity timeline, global search, data export, billing and usage, support entry points, privacy-safe analytics, and visual regression testing.
 
 The authoritative deferred list is in [`docs/TASKS.md` Part 2](./docs/TASKS.md).
 
@@ -643,4 +623,6 @@ The authoritative deferred list is in [`docs/TASKS.md` Part 2](./docs/TASKS.md).
 
 ## License
 
-This repository is private and does not currently declare an open-source license. The companion backend repository is marked `UNLICENSED`. Add an explicit license before distributing or accepting external contributions.
+**Proprietary and confidential.** Copyright © 2026 Kalidash Odekare. All rights reserved.
+
+This repository is made available solely for portfolio review and evaluation. No license or right to use, reproduce, modify, distribute, sublicense, or create derivative works is granted. See [`LICENSE`](./LICENSE) for the full terms.
