@@ -4,10 +4,13 @@
 
 ChangeRadar helps teams review versioned documents with confidence. It combines a deterministic diff engine, evidence-linked change inspection, and assistive AI impact analysis in one workspace. The diff establishes what changed; AI adds context; humans make the decision.
 
+**Live application:** <https://changeradar1.vercel.app>
+
 This repository contains the Next.js frontend. The REST API, diff engine, background worker, database, and AI provider integration live in the companion backend repository:
 
-- Frontend: <https://github.com/kalidashodekare14/ChangeRadar-Frontend>
-- Backend: <https://github.com/kalidashodekare14/ChangeRadar-Backend>
+- Live frontend: <https://changeradar1.vercel.app>
+- Frontend source: <https://github.com/kalidashodekare14/ChangeRadar-Frontend>
+- Backend source: <https://github.com/kalidashodekare14/ChangeRadar-Backend>
 
 > **Status:** The MVP is feature-complete. Authentication, workspaces, document versioning, comparisons, AI analysis, review workflows, dashboard, invitations, landing page, automated tests, and CI are implemented. Deferred scope and staging/production operator checks are tracked in [`docs/TASKS.md`](./docs/TASKS.md) and [`docs/VERIFICATION_LOG.md`](./docs/VERIFICATION_LOG.md).
 
